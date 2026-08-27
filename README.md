@@ -1,46 +1,45 @@
-# PhotoCabin for iPad (PWA)
+# PhotoCabin v2 — iPad GitHub Pages 버전
 
-Mac 없이 iPad Safari에서 실행하고 홈 화면에 설치할 수 있는 PhotoCabin 버전입니다.
+## 동작 순서
 
-## 구현 내용
+1. **촬영** — 카메라 화면만 iPad 전체화면으로 표시됩니다.
+2. 촬영 버튼을 누를 때마다 **5초 카운트다운 후 1장** 촬영합니다.
+3. 총 **8장**을 촬영하면 자동으로 사진 선택 화면으로 이동합니다.
+4. 8장 중 **정확히 4장**을 선택합니다. 선택한 순서가 결과 사진의 배치 순서입니다.
+5. 등록된 **4가지 배경 프레임** 중 하나를 선택합니다.
+6. 결과를 확인하고 **파일 다운로드** 버튼으로 JPG를 저장합니다.
 
-- 전면 카메라 사용
-- 버튼 한 번으로 3초 카운트다운 × 4장 연속 촬영
-- 모든 사진을 **세로 3:4 (가로:세로)** 로 중앙 크롭
-- 4장을 2×2 콜라주로 합성
-- 사용자가 사진 보관함에서 프레임 **배경 이미지** 선택
-- 선택 사항으로 **전경 PNG**를 사진 위에 덮기
-- iPad 공유 시트로 사진 저장/공유
-- 홈 화면 설치(PWA)
+각 촬영 사진은 **900 × 1200px**, 즉 가로:세로 **3:4 세로 비율**로 중앙 크롭됩니다.
 
-## MomentoBooth 활용 방식
+## 내 프레임 4장으로 교체하기
 
-MomentoBooth의 Multi-capture와 collage template의 background/foreground 개념을 PhotoCabin용으로 단순화했습니다.
-원본 MomentoBooth 프로젝트 자체는 Flutter + Rust 기반 데스크톱 앱이며 README상 Windows/Linux/macOS가 지원 대상이므로 iPad에서 그대로 실행하지 않습니다.
+GitHub 저장소에서 아래 4개 파일을 원하는 이미지로 교체하세요.
 
-원본: https://github.com/momentobooth/momentobooth
-라이선스: MPL-2.0
+- `frames/frame1.jpg`
+- `frames/frame2.jpg`
+- `frames/frame3.jpg`
+- `frames/frame4.jpg`
 
-이 PhotoCabin PWA는 원본 소스 코드를 복사하지 않고 기능 구조를 참고해 새로 작성한 구현입니다.
+권장 프레임 크기는 **1200 × 1800px (2:3)** 입니다.
+파일명은 반드시 그대로 유지하세요.
 
-## iPad에서 실행하려면
+GitHub에서 교체할 때는 기존 파일을 열어 삭제한 뒤 같은 경로/파일명으로 새 JPG를 업로드하면 됩니다.
 
-카메라 API 때문에 **HTTPS 주소**가 필요합니다. 가장 쉬운 방법은 GitHub Pages입니다.
+## GitHub Pages 업데이트
 
-1. GitHub에서 새 repository를 만듭니다. 예: `photocabin`
-2. 이 ZIP 안의 파일들을 repository 최상위에 업로드합니다.
-3. GitHub repository → Settings → Pages
-4. Build and deployment에서 `Deploy from a branch`
-5. Branch를 `main` / `(root)`로 지정하고 Save
-6. 생성된 `https://사용자명.github.io/photocabin/` 주소를 iPad Safari에서 엽니다.
-7. `카메라 켜기` → 카메라 권한 허용
-8. Safari 공유 버튼 → **홈 화면에 추가**
+이 ZIP 안의 파일을 기존 `photocabin` 저장소 최상위에 업로드하고 **덮어쓰기/Commit** 합니다.
+`frames` 폴더도 함께 올려야 합니다.
 
-## 프레임 제작 팁
+GitHub Pages는 `main` / `/(root)` 설정을 그대로 사용하면 됩니다.
 
-- 배경: JPG/PNG 모두 가능하며 캔버스 전체 뒤에 깔립니다.
-- 전경: 투명 PNG 권장. 사진 위에 로고, 테두리, 장식을 올릴 때 사용합니다.
-- 완성 캔버스: 1200 × 1800 px
-- 각 사진 슬롯: 정확히 3:4 세로 비율, 2×2 배치
+기존 버전이 계속 보일 경우 Safari에서 페이지를 완전히 닫았다가 다시 열거나 새로고침하세요. v2부터 Service Worker가 새 파일을 우선 받아오도록 변경되어 있습니다.
 
-사진 슬롯의 위치/여백은 `app.js`의 `compose()` 함수에서 조정할 수 있습니다.
+## 프레임 속 사진 위치 조정
+
+현재 4장의 사진은 2×2로 배치됩니다. 실제 프레임 이미지의 구멍 위치와 정확히 맞추려면 `app.js`의 `composeResult()` 안에 있는 아래 값을 수정합니다.
+
+- `marginX`
+- `gapX`
+- `gapY`
+
+프레임 4장을 보내주시면 사진이 들어갈 위치를 프레임별로 별도로 맞추는 방식으로도 변경할 수 있습니다.

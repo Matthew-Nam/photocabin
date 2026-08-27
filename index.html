@@ -3,76 +3,103 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
-  <meta name="theme-color" content="#111111" />
+  <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PhotoCabin" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
   <title>PhotoCabin</title>
 </head>
 <body>
-  <main class="app">
-    <header class="topbar">
-      <div>
-        <div class="brand">PhotoCabin</div>
-        <div class="sub">4 CUT PHOTO BOOTH · PORTRAIT 3:4</div>
-      </div>
-      <button id="cameraBtn" class="ghost">카메라 켜기</button>
-    </header>
+  <main id="app" class="app">
+    <!-- 1. 촬영 -->
+    <section id="captureScreen" class="screen capture-screen active" aria-label="사진 촬영">
+      <video id="video" autoplay muted playsinline></video>
+      <div class="camera-shade" aria-hidden="true"></div>
+      <div class="portrait-guide" aria-hidden="true"></div>
+      <div id="flash" class="flash" aria-hidden="true"></div>
 
-    <section class="workspace">
-      <div class="camera-panel card">
-        <div id="cameraStage" class="camera-stage">
-          <video id="video" autoplay muted playsinline></video>
-          <div class="crop-guide" aria-hidden="true"></div>
-          <div id="countdown" class="countdown hidden">3</div>
-          <div id="cameraMessage" class="camera-message">전면 카메라를 켜주세요</div>
-        </div>
-
-        <div class="status-row">
-          <span id="shotStatus">0 / 4</span>
-          <span>각 사진 3:4 세로 크롭</span>
-        </div>
-
-        <div class="actions primary-actions">
-          <button id="startBtn" class="primary" disabled>4장 촬영 시작</button>
-          <button id="resetBtn" class="secondary">처음부터</button>
-        </div>
-
-        <div id="thumbs" class="thumbs">
-          <div class="thumb empty">1</div><div class="thumb empty">2</div>
-          <div class="thumb empty">3</div><div class="thumb empty">4</div>
-        </div>
+      <div class="capture-top safe-top">
+        <div class="capture-brand">PhotoCabin</div>
+        <div id="shotCounter" class="shot-counter">0 / 8</div>
       </div>
 
-      <div class="result-panel card">
-        <div class="settings">
-          <label class="file-button">
-            <span>프레임 배경 선택</span>
-            <input id="backgroundInput" type="file" accept="image/*" />
-          </label>
-          <label class="file-button subtle">
-            <span>전경 PNG 선택 (선택)</span>
-            <input id="foregroundInput" type="file" accept="image/png,image/*" />
-          </label>
-        </div>
+      <div id="cameraMessage" class="camera-message">
+        <strong>전면 카메라를 시작해주세요</strong>
+        <span>사진은 모두 세로 3:4 비율로 저장됩니다.</span>
+        <button id="cameraBtn" class="camera-start">카메라 시작</button>
+      </div>
 
-        <div class="preview-wrap">
-          <canvas id="resultCanvas" width="1200" height="1800"></canvas>
-          <div id="resultEmpty" class="result-empty">4장을 촬영하면 완성 이미지가 표시됩니다</div>
-        </div>
+      <div id="countdown" class="countdown hidden" aria-live="assertive">5</div>
 
-        <div class="actions">
-          <button id="shareBtn" class="primary" disabled>사진 저장 / 공유</button>
-          <button id="downloadBtn" class="secondary" disabled>파일 다운로드</button>
+      <div class="capture-bottom safe-bottom">
+        <div id="captureHelp" class="capture-help">촬영 버튼을 누르면 5초 뒤 촬영됩니다.</div>
+        <button id="captureBtn" class="shutter" disabled aria-label="사진 촬영">
+          <span></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 사진 선택 -->
+    <section id="selectScreen" class="screen content-screen" aria-label="사진 선택">
+      <header class="page-header safe-top">
+        <div>
+          <div class="eyebrow">STEP 2 / 4</div>
+          <h1>사진 4장을 선택하세요</h1>
+          <p>8장 중 원하는 사진을 누르세요. 선택한 순서대로 결과에 배치됩니다.</p>
         </div>
-        <p class="hint">배경 이미지는 전체 캔버스 뒤에, 전경 PNG는 사진 위에 올라갑니다. MomentoBooth의 background/foreground 템플릿 방식을 단순화해 적용했습니다.</p>
+        <div id="selectionCount" class="selection-count">0 / 4</div>
+      </header>
+
+      <div id="photoGrid" class="photo-grid"></div>
+
+      <div class="page-actions safe-bottom">
+        <button id="retakeBtn" class="secondary-button">8장 다시 촬영</button>
+        <button id="toFramesBtn" class="primary-button" disabled>배경 선택으로</button>
+      </div>
+    </section>
+
+    <!-- 3. 배경 선택 -->
+    <section id="frameScreen" class="screen content-screen" aria-label="배경 선택">
+      <header class="page-header safe-top">
+        <div>
+          <div class="eyebrow">STEP 3 / 4</div>
+          <h1>배경을 선택하세요</h1>
+          <p>등록된 4가지 PhotoCabin 프레임 중 하나를 선택하세요.</p>
+        </div>
+      </header>
+
+      <div id="frameGrid" class="frame-grid"></div>
+
+      <div class="page-actions safe-bottom">
+        <button id="backToPhotosBtn" class="secondary-button">사진 다시 선택</button>
+        <button id="toSaveBtn" class="primary-button" disabled>결과 만들기</button>
+      </div>
+    </section>
+
+    <!-- 4. 저장 -->
+    <section id="saveScreen" class="screen content-screen save-screen" aria-label="사진 저장">
+      <header class="page-header safe-top">
+        <div>
+          <div class="eyebrow">STEP 4 / 4</div>
+          <h1>완성되었습니다</h1>
+          <p>아래 이미지를 확인하고 파일로 다운로드하세요.</p>
+        </div>
+      </header>
+
+      <div class="result-wrap">
+        <canvas id="resultCanvas" width="1200" height="1800"></canvas>
+      </div>
+
+      <div class="download-area safe-bottom">
+        <button id="downloadBtn" class="download-button" disabled>파일 다운로드</button>
+        <button id="restartBtn" class="text-button">처음부터 다시 촬영</button>
       </div>
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
