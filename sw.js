@@ -1,4 +1,4 @@
-const CACHE = 'photocabin-v4-png';
+const CACHE = 'photocabin-v5-png-opaque';
 const STATIC_FILES = [
   './',
   './index.html',

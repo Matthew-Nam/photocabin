@@ -288,7 +288,11 @@ function renderCompositeToCanvas(canvas, frameImage, chosenImages) {
   c.fillStyle = '#fff';
   c.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 1) Draw the selected photos into the exact four frame windows.
+  // 1) Draw the normal PNG frame as the background.
+  //    The PNG does NOT need transparent photo windows.
+  drawCover(c, frameImage, 0, 0, canvas.width, canvas.height);
+
+  // 2) Draw the selected photos ON TOP at the exact four photo positions.
   chosenImages.forEach((img, index) => {
     const slot = PHOTO_SLOTS[index];
     drawCover(
@@ -300,10 +304,6 @@ function renderCompositeToCanvas(canvas, frameImage, chosenImages) {
       slot.h * scaleY
     );
   });
-
-  // 2) Draw the transparent PNG frame on TOP of the photos.
-  //    Logos, text, borders, decorations, etc. remain visible.
-  c.drawImage(frameImage, 0, 0, canvas.width, canvas.height);
 }
 
 async function renderFrameChoices() {
@@ -320,7 +320,7 @@ async function renderFrameChoices() {
 
     try {
       if (!frameImages[index]) {
-        frameImages[index] = await loadImage(`${FRAME_SOURCES[index]}?v=4`);
+        frameImages[index] = await loadImage(`${FRAME_SOURCES[index]}?v=5`);
       }
 
       // Show the actual selected photos inside every frame thumbnail.
