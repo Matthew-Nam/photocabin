@@ -34,7 +34,7 @@ const COUNTDOWN_SECONDS = 5;
 
 const FRAME_SOURCES = Array.from(
   { length: 10 },
-  (_, index) => `frames/frame${index + 1}.jpg`
+  (_, index) => `frames/frame${index + 1}.png`
 );
 
 // Exact geometry measured from the supplied 1200x1800 frame.
@@ -288,8 +288,7 @@ function renderCompositeToCanvas(canvas, frameImage, chosenImages) {
   c.fillStyle = '#fff';
   c.fillRect(0, 0, canvas.width, canvas.height);
 
-  drawCover(c, frameImage, 0, 0, canvas.width, canvas.height);
-
+  // 1) Draw the selected photos into the exact four frame windows.
   chosenImages.forEach((img, index) => {
     const slot = PHOTO_SLOTS[index];
     drawCover(
@@ -301,6 +300,10 @@ function renderCompositeToCanvas(canvas, frameImage, chosenImages) {
       slot.h * scaleY
     );
   });
+
+  // 2) Draw the transparent PNG frame on TOP of the photos.
+  //    Logos, text, borders, decorations, etc. remain visible.
+  c.drawImage(frameImage, 0, 0, canvas.width, canvas.height);
 }
 
 async function renderFrameChoices() {
@@ -317,7 +320,7 @@ async function renderFrameChoices() {
 
     try {
       if (!frameImages[index]) {
-        frameImages[index] = await loadImage(`${FRAME_SOURCES[index]}?v=3`);
+        frameImages[index] = await loadImage(`${FRAME_SOURCES[index]}?v=4`);
       }
 
       // Show the actual selected photos inside every frame thumbnail.
@@ -333,7 +336,7 @@ async function renderFrameChoices() {
     } catch (error) {
       const msg = document.createElement('div');
       msg.className = 'frame-error';
-      msg.textContent = `frame${index + 1}.jpg 파일을 확인해주세요.`;
+      msg.textContent = `frame${index + 1}.png 파일을 확인해주세요.`;
       button.appendChild(msg);
       button.disabled = true;
     }

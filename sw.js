@@ -1,4 +1,4 @@
-const CACHE = 'photocabin-v3';
+const CACHE = 'photocabin-v4-png';
 const STATIC_FILES = [
   './',
   './index.html',
@@ -8,16 +8,16 @@ const STATIC_FILES = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-180.png',
-  './frames/frame1.jpg',
-  './frames/frame2.jpg',
-  './frames/frame3.jpg',
-  './frames/frame4.jpg',
-  './frames/frame5.jpg',
-  './frames/frame6.jpg',
-  './frames/frame7.jpg',
-  './frames/frame8.jpg',
-  './frames/frame9.jpg',
-  './frames/frame10.jpg'
+  './frames/frame1.png',
+  './frames/frame2.png',
+  './frames/frame3.png',
+  './frames/frame4.png',
+  './frames/frame5.png',
+  './frames/frame6.png',
+  './frames/frame7.png',
+  './frames/frame8.png',
+  './frames/frame9.png',
+  './frames/frame10.png'
 ];
 
 self.addEventListener('install', event => {
