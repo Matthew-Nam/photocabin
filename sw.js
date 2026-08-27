@@ -1,4 +1,4 @@
-const CACHE = 'photocabin-v2';
+const CACHE = 'photocabin-v3';
 const STATIC_FILES = [
   './',
   './index.html',
@@ -11,7 +11,13 @@ const STATIC_FILES = [
   './frames/frame1.jpg',
   './frames/frame2.jpg',
   './frames/frame3.jpg',
-  './frames/frame4.jpg'
+  './frames/frame4.jpg',
+  './frames/frame5.jpg',
+  './frames/frame6.jpg',
+  './frames/frame7.jpg',
+  './frames/frame8.jpg',
+  './frames/frame9.jpg',
+  './frames/frame10.jpg'
 ];
 
 self.addEventListener('install', event => {
@@ -27,7 +33,7 @@ self.addEventListener('activate', event => {
   );
 });
 
-// 업데이트한 GitHub Pages 파일을 가능한 빨리 반영하도록 network-first.
+// Network-first so GitHub Pages changes are picked up quickly.
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   event.respondWith(

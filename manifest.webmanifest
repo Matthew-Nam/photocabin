@@ -1,12 +1,12 @@
 {
   "name": "PhotoCabin",
   "short_name": "PhotoCabin",
-  "description": "8-shot iPad photo booth: pick 4, choose a frame, download",
+  "description": "8-shot iPad photo booth: pick 4, preview 10 frames, download",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f2f2f0",
   "theme_color": "#111111",
-  "orientation": "any",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "icons/icon-192.png",

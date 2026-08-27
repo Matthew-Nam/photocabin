@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="PhotoCabin" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
   <title>PhotoCabin</title>
 </head>
 <body>
@@ -28,7 +28,7 @@
 
       <div id="cameraMessage" class="camera-message">
         <strong>전면 카메라를 시작해주세요</strong>
-        <span>사진은 모두 세로 3:4 비율로 저장됩니다.</span>
+        <span>화면의 큰 3:4 영역 그대로 촬영됩니다.</span>
         <button id="cameraBtn" class="camera-start">카메라 시작</button>
       </div>
 
@@ -36,9 +36,7 @@
 
       <div class="capture-bottom safe-bottom">
         <div id="captureHelp" class="capture-help">촬영 버튼을 누르면 5초 뒤 촬영됩니다.</div>
-        <button id="captureBtn" class="shutter" disabled aria-label="사진 촬영">
-          <span></span>
-        </button>
+        <button id="captureBtn" class="shutter" disabled aria-label="사진 촬영"></button>
       </div>
     </section>
 
@@ -67,7 +65,7 @@
         <div>
           <div class="eyebrow">STEP 3 / 4</div>
           <h1>배경을 선택하세요</h1>
-          <p>등록된 4가지 PhotoCabin 프레임 중 하나를 선택하세요.</p>
+          <p>10가지 프레임을 실제 완성 모습으로 비교한 뒤 하나를 선택하세요.</p>
         </div>
       </header>
 
@@ -100,6 +98,6 @@
     </section>
   </main>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

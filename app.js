@@ -31,11 +31,18 @@ const ctx = resultCanvas.getContext('2d');
 const TOTAL_SHOTS = 8;
 const PICK_COUNT = 4;
 const COUNTDOWN_SECONDS = 5;
-const FRAME_SOURCES = [
-  'frames/frame1.jpg',
-  'frames/frame2.jpg',
-  'frames/frame3.jpg',
-  'frames/frame4.jpg'
+
+const FRAME_SOURCES = Array.from(
+  { length: 10 },
+  (_, index) => `frames/frame${index + 1}.jpg`
+);
+
+// Exact geometry measured from the supplied 1200x1800 frame.
+const PHOTO_SLOTS = [
+  { x: 43,  y: 160, w: 532, h: 628 },
+  { x: 625, y: 160, w: 532, h: 628 },
+  { x: 43,  y: 825, w: 532, h: 628 },
+  { x: 625, y: 825, w: 532, h: 628 }
 ];
 
 let stream = null;
@@ -73,6 +80,11 @@ async function enableCamera() {
     cameraMessage.classList.add('hidden');
     captureBtn.disabled = false;
     updateCaptureUI();
+
+    // Installed PWA에서 지원되는 경우 세로 방향을 요청합니다.
+    try {
+      if (screen.orientation?.lock) await screen.orientation.lock('portrait');
+    } catch (_) {}
   } catch (error) {
     cameraMessage.querySelector('strong').textContent = '카메라를 열 수 없습니다';
     cameraMessage.querySelector('span').textContent = error.message || '카메라 권한을 확인해주세요.';
@@ -115,7 +127,7 @@ function capturePortrait34() {
   const vh = video.videoHeight;
   if (!vw || !vh) throw new Error('카메라 영상이 아직 준비되지 않았습니다.');
 
-  // 모든 결과 사진은 가로:세로 = 3:4, 900x1200 픽셀.
+  // Captured source is always portrait 3:4 (900x1200).
   const outW = 900;
   const outH = 1200;
   const targetRatio = outW / outH;
@@ -139,7 +151,7 @@ function capturePortrait34() {
   canvas.height = outH;
   const cctx = canvas.getContext('2d');
 
-  // 라이브 셀피 화면과 동일하게 좌우 반전해서 저장.
+  // Save the same mirrored orientation shown in the selfie preview.
   cctx.translate(outW, 0);
   cctx.scale(-1, 1);
   cctx.drawImage(video, sx, sy, sw, sh, 0, 0, outW, outH);
@@ -165,7 +177,7 @@ async function captureOne() {
       renderPhotoChoices();
       showScreen('select');
     } else {
-      captureHelp.textContent = '다음 사진도 촬영 버튼을 눌러주세요.';
+      captureHelp.textContent = '촬영 버튼을 눌러 다음 사진을 찍으세요.';
     }
   } catch (error) {
     alert(error.message || '촬영 중 오류가 발생했습니다.');
@@ -177,7 +189,7 @@ async function captureOne() {
 
 function updateCaptureUI() {
   shotCounter.textContent = `${shots.length} / ${TOTAL_SHOTS}`;
-  if (shots.length === 0) captureHelp.textContent = '촬영 버튼을 누르면 5초 뒤 촬영됩니다.';
+  if (shots.length === 0) captureHelp.textContent = '버튼을 누르면 5초 뒤 촬영됩니다.';
 }
 
 function renderPhotoChoices() {
@@ -236,54 +248,6 @@ function loadImage(src) {
   });
 }
 
-async function renderFrameChoices() {
-  frameGrid.innerHTML = '';
-
-  for (let index = 0; index < FRAME_SOURCES.length; index += 1) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'frame-choice';
-    button.setAttribute('aria-label', `배경 ${index + 1} 선택`);
-
-    try {
-      if (!frameImages[index]) frameImages[index] = await loadImage(`${FRAME_SOURCES[index]}?v=2`);
-      const img = document.createElement('img');
-      img.src = frameImages[index].src;
-      img.alt = `배경 ${index + 1}`;
-      button.appendChild(img);
-    } catch (error) {
-      const msg = document.createElement('div');
-      msg.className = 'frame-error';
-      msg.textContent = `frame${index + 1}.jpg 파일을 확인해주세요.`;
-      button.appendChild(msg);
-      button.disabled = true;
-    }
-
-    const label = document.createElement('div');
-    label.className = 'frame-label';
-    label.textContent = `FRAME ${index + 1}`;
-    button.appendChild(label);
-
-    button.addEventListener('click', () => selectFrame(index));
-    frameGrid.appendChild(button);
-  }
-
-  updateFrameSelectionUI();
-}
-
-function selectFrame(index) {
-  if (!frameImages[index]) return;
-  selectedFrameIndex = index;
-  updateFrameSelectionUI();
-}
-
-function updateFrameSelectionUI() {
-  [...frameGrid.querySelectorAll('.frame-choice')].forEach((button, index) => {
-    button.classList.toggle('selected', index === selectedFrameIndex);
-  });
-  toSaveBtn.disabled = selectedFrameIndex === null;
-}
-
 function drawCover(context, image, x, y, w, h) {
   const imageW = image.naturalWidth || image.width;
   const imageH = image.naturalHeight || image.height;
@@ -315,43 +279,99 @@ function imageFromDataURL(src) {
   });
 }
 
-async function composeResult() {
-  if (selectedShotIndexes.length !== PICK_COUNT || selectedFrameIndex === null) return;
+function renderCompositeToCanvas(canvas, frameImage, chosenImages) {
+  const c = canvas.getContext('2d');
+  const scaleX = canvas.width / 1200;
+  const scaleY = canvas.height / 1800;
 
-  const W = resultCanvas.width;
-  const H = resultCanvas.height;
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, W, H);
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  c.fillStyle = '#fff';
+  c.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 선택한 프레임 이미지를 전체 1200x1800 배경으로 사용.
-  drawCover(ctx, frameImages[selectedFrameIndex], 0, 0, W, H);
+  drawCover(c, frameImage, 0, 0, canvas.width, canvas.height);
 
-  // 4장의 세로 3:4 사진을 2x2로 배치.
-  // 실제 프레임에 맞춰야 할 경우 이 숫자만 조절하면 됩니다.
-  const marginX = 72;
-  const gapX = 36;
-  const gapY = 38;
-  const slotW = (W - marginX * 2 - gapX) / 2;
-  const slotH = slotW * 4 / 3;
-  const gridH = slotH * 2 + gapY;
-  const top = (H - gridH) / 2;
-  const positions = [
-    [marginX, top],
-    [marginX + slotW + gapX, top],
-    [marginX, top + slotH + gapY],
-    [marginX + slotW + gapX, top + slotH + gapY]
-  ];
+  chosenImages.forEach((img, index) => {
+    const slot = PHOTO_SLOTS[index];
+    drawCover(
+      c,
+      img,
+      slot.x * scaleX,
+      slot.y * scaleY,
+      slot.w * scaleX,
+      slot.h * scaleY
+    );
+  });
+}
+
+async function renderFrameChoices() {
+  frameGrid.innerHTML = '';
 
   const chosenSources = selectedShotIndexes.map(index => shots[index]);
   const chosenImages = await Promise.all(chosenSources.map(imageFromDataURL));
 
-  chosenImages.forEach((img, index) => {
-    const [x, y] = positions[index];
-    drawCover(ctx, img, x, y, slotW, slotH);
-  });
+  for (let index = 0; index < FRAME_SOURCES.length; index += 1) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'frame-choice';
+    button.setAttribute('aria-label', `프레임 ${index + 1} 선택`);
 
-  finalBlob = await new Promise(resolve => resultCanvas.toBlob(resolve, 'image/jpeg', 0.96));
+    try {
+      if (!frameImages[index]) {
+        frameImages[index] = await loadImage(`${FRAME_SOURCES[index]}?v=3`);
+      }
+
+      // Show the actual selected photos inside every frame thumbnail.
+      const preview = document.createElement('canvas');
+      preview.width = 260;
+      preview.height = 390;
+      renderCompositeToCanvas(preview, frameImages[index], chosenImages);
+
+      const img = document.createElement('img');
+      img.src = preview.toDataURL('image/jpeg', 0.86);
+      img.alt = `프레임 ${index + 1} 미리보기`;
+      button.appendChild(img);
+    } catch (error) {
+      const msg = document.createElement('div');
+      msg.className = 'frame-error';
+      msg.textContent = `frame${index + 1}.jpg 파일을 확인해주세요.`;
+      button.appendChild(msg);
+      button.disabled = true;
+    }
+
+    const label = document.createElement('div');
+    label.className = 'frame-label';
+    label.textContent = `${index + 1}`;
+    button.appendChild(label);
+
+    button.addEventListener('click', () => selectFrame(index));
+    frameGrid.appendChild(button);
+  }
+
+  updateFrameSelectionUI();
+}
+
+function selectFrame(index) {
+  if (!frameImages[index]) return;
+  selectedFrameIndex = index;
+  updateFrameSelectionUI();
+}
+
+function updateFrameSelectionUI() {
+  [...frameGrid.querySelectorAll('.frame-choice')].forEach((button, index) => {
+    button.classList.toggle('selected', index === selectedFrameIndex);
+  });
+  toSaveBtn.disabled = selectedFrameIndex === null;
+}
+
+async function composeResult() {
+  if (selectedShotIndexes.length !== PICK_COUNT || selectedFrameIndex === null) return;
+
+  const chosenSources = selectedShotIndexes.map(index => shots[index]);
+  const chosenImages = await Promise.all(chosenSources.map(imageFromDataURL));
+
+  renderCompositeToCanvas(resultCanvas, frameImages[selectedFrameIndex], chosenImages);
+
+  finalBlob = await new Promise(resolve => resultCanvas.toBlob(resolve, 'image/jpeg', 0.97));
   downloadBtn.disabled = !finalBlob;
 }
 
@@ -368,6 +388,7 @@ function downloadResult() {
 }
 
 async function startOver() {
+  stopCamera();
   shots = [];
   selectedShotIndexes = [];
   selectedFrameIndex = null;
@@ -375,7 +396,7 @@ async function startOver() {
   updateCaptureUI();
   showScreen('capture');
   cameraMessage.querySelector('strong').textContent = '전면 카메라를 시작해주세요';
-  cameraMessage.querySelector('span').textContent = '사진은 모두 세로 3:4 비율로 저장됩니다.';
+  cameraMessage.querySelector('span').textContent = '화면의 큰 3:4 영역 그대로 촬영됩니다.';
   cameraMessage.classList.remove('hidden');
   cameraBtn.disabled = false;
   captureBtn.disabled = true;
