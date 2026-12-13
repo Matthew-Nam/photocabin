@@ -1,0 +1,270 @@
+{
+  "_note": "개역개정: 대한성서공회 본문(bskorea.or.kr, version=GAE)과 대조. NIV: 현행판(2011) 문구, biblehub.com·biblegateway.com 대조. 구약 5개 + 신약 8개. 신약 3개(요한일서 4:19, 에베소서 1:7, 누가복음 17:21)는 요청 본문에 맞춰 장절을 바로잡음. 누가복음 17:21 NIV는 문장 중간이라 첫 글자 'nor'를 대문자로. lines는 의미 단위 줄바꿈(이어 붙이면 text와 정확히 같아야 함).",
+  "translations": {
+    "ko": "개역개정",
+    "en": "NIV"
+  },
+  "verses": [
+    {
+      "id": "ps34-8",
+      "ko": {
+        "text": "너희는 여호와의 선하심을 맛보아 알지어다 그에게 피하는 자는 복이 있도다",
+        "ref": "시편 34:8",
+        "lines": [
+          "너희는 여호와의 선하심을 맛보아 알지어다",
+          "그에게 피하는 자는 복이 있도다"
+        ]
+      },
+      "en": {
+        "text": "Taste and see that the LORD is good; blessed is the one who takes refuge in him.",
+        "ref": "Psalm 34:8",
+        "lines": [
+          "Taste and see that the LORD is good;",
+          "blessed is the one who takes refuge in him."
+        ]
+      }
+    },
+    {
+      "id": "ps119-103",
+      "ko": {
+        "text": "주의 말씀의 맛이 내게 어찌 그리 단지요 내 입에 꿀보다 더 다니이다",
+        "ref": "시편 119:103",
+        "lines": [
+          "주의 말씀의 맛이 내게 어찌 그리 단지요",
+          "내 입에 꿀보다 더 다니이다"
+        ]
+      },
+      "en": {
+        "text": "How sweet are your words to my taste, sweeter than honey to my mouth!",
+        "ref": "Psalm 119:103",
+        "lines": [
+          "How sweet are your words to my taste,",
+          "sweeter than honey to my mouth!"
+        ]
+      }
+    },
+    {
+      "id": "pr16-24",
+      "ko": {
+        "text": "선한 말은 꿀송이 같아서 마음에 달고 뼈에 양약이 되느니라",
+        "ref": "잠언 16:24",
+        "lines": [
+          "선한 말은 꿀송이 같아서",
+          "마음에 달고 뼈에 양약이 되느니라"
+        ]
+      },
+      "en": {
+        "text": "Gracious words are a honeycomb, sweet to the soul and healing to the bones.",
+        "ref": "Proverbs 16:24",
+        "lines": [
+          "Gracious words are a honeycomb,",
+          "sweet to the soul and healing to the bones."
+        ]
+      }
+    },
+    {
+      "id": "ps118-24",
+      "ko": {
+        "text": "이 날은 여호와께서 정하신 것이라 이 날에 우리가 즐거워하고 기뻐하리로다",
+        "ref": "시편 118:24",
+        "lines": [
+          "이 날은 여호와께서 정하신 것이라",
+          "이 날에 우리가 즐거워하고 기뻐하리로다"
+        ]
+      },
+      "en": {
+        "text": "The LORD has done it this very day; let us rejoice today and be glad.",
+        "ref": "Psalm 118:24",
+        "lines": [
+          "The LORD has done it this very day;",
+          "let us rejoice today and be glad."
+        ]
+      }
+    },
+    {
+      "id": "ps23-1",
+      "ko": {
+        "text": "여호와는 나의 목자시니 내게 부족함이 없으리로다",
+        "ref": "시편 23:1",
+        "lines": [
+          "여호와는 나의 목자시니",
+          "내게 부족함이 없으리로다"
+        ]
+      },
+      "en": {
+        "text": "The LORD is my shepherd, I lack nothing.",
+        "ref": "Psalm 23:1",
+        "lines": [
+          "The LORD is my shepherd,",
+          "I lack nothing."
+        ]
+      }
+    },
+    {
+      "id": "rev22-5",
+      "ko": {
+        "text": "다시 밤이 없겠고 등불과 햇빛이 쓸 데 없으니 이는 주 하나님이 그들에게 비치심이라 그들이 세세토록 왕 노릇 하리로다",
+        "ref": "요한계시록 22:5",
+        "lines": [
+          "다시 밤이 없겠고 등불과 햇빛이 쓸 데 없으니",
+          "이는 주 하나님이 그들에게 비치심이라",
+          "그들이 세세토록 왕 노릇 하리로다"
+        ]
+      },
+      "en": {
+        "text": "There will be no more night. They will not need the light of a lamp or the light of the sun, for the Lord God will give them light. And they will reign for ever and ever.",
+        "ref": "Revelation 22:5",
+        "lines": [
+          "There will be no more night.",
+          "They will not need the light of a lamp or the light of the sun,",
+          "for the Lord God will give them light.",
+          "And they will reign for ever and ever."
+        ]
+      }
+    },
+    {
+      "id": "1jn4-19",
+      "ko": {
+        "text": "우리가 사랑함은 그가 먼저 우리를 사랑하셨음이라",
+        "ref": "요한일서 4:19",
+        "lines": [
+          "우리가 사랑함은",
+          "그가 먼저 우리를 사랑하셨음이라"
+        ]
+      },
+      "en": {
+        "text": "We love because he first loved us.",
+        "ref": "1 John 4:19",
+        "lines": [
+          "We love because",
+          "he first loved us."
+        ]
+      }
+    },
+    {
+      "id": "1pe4-9-10",
+      "ko": {
+        "text": "서로 대접하기를 원망 없이 하고 각각 은사를 받은 대로 하나님의 여러 가지 은혜를 맡은 선한 청지기 같이 서로 봉사하라",
+        "ref": "베드로전서 4:9-10",
+        "lines": [
+          "서로 대접하기를 원망 없이 하고",
+          "각각 은사를 받은 대로 하나님의 여러 가지 은혜를",
+          "맡은 선한 청지기 같이 서로 봉사하라"
+        ]
+      },
+      "en": {
+        "text": "Offer hospitality to one another without grumbling. Each of you should use whatever gift you have received to serve others, as faithful stewards of God’s grace in its various forms.",
+        "ref": "1 Peter 4:9-10",
+        "lines": [
+          "Offer hospitality to one another without grumbling.",
+          "Each of you should use whatever gift you have received",
+          "to serve others, as faithful stewards",
+          "of God’s grace in its various forms."
+        ]
+      }
+    },
+    {
+      "id": "heb3-6",
+      "ko": {
+        "text": "그리스도는 하나님의 집을 맡은 아들로서 그와 같이 하셨으니 우리가 소망의 확신과 자랑을 끝까지 굳게 잡고 있으면 우리는 그의 집이라",
+        "ref": "히브리서 3:6",
+        "lines": [
+          "그리스도는 하나님의 집을 맡은 아들로서",
+          "그와 같이 하셨으니 우리가 소망의 확신과 자랑을",
+          "끝까지 굳게 잡고 있으면 우리는 그의 집이라"
+        ]
+      },
+      "en": {
+        "text": "But Christ is faithful as the Son over God’s house. And we are his house, if indeed we hold firmly to our confidence and the hope in which we glory.",
+        "ref": "Hebrews 3:6",
+        "lines": [
+          "But Christ is faithful as the Son over God’s house.",
+          "And we are his house, if indeed we hold firmly",
+          "to our confidence and the hope in which we glory."
+        ]
+      }
+    },
+    {
+      "id": "eph1-7",
+      "ko": {
+        "text": "우리는 그리스도 안에서 그의 은혜의 풍성함을 따라 그의 피로 말미암아 속량 곧 죄 사함을 받았느니라",
+        "ref": "에베소서 1:7",
+        "lines": [
+          "우리는 그리스도 안에서 그의 은혜의 풍성함을 따라",
+          "그의 피로 말미암아 속량 곧 죄 사함을 받았느니라"
+        ]
+      },
+      "en": {
+        "text": "In him we have redemption through his blood, the forgiveness of sins, in accordance with the riches of God’s grace",
+        "ref": "Ephesians 1:7",
+        "lines": [
+          "In him we have redemption through his blood,",
+          "the forgiveness of sins,",
+          "in accordance with the riches of God’s grace"
+        ]
+      }
+    },
+    {
+      "id": "1co15-58",
+      "ko": {
+        "text": "그러므로 내 사랑하는 형제들아 견실하며 흔들리지 말고 항상 주의 일에 더욱 힘쓰는 자들이 되라 이는 너희 수고가 주 안에서 헛되지 않은 줄 앎이라",
+        "ref": "고린도전서 15:58",
+        "lines": [
+          "그러므로 내 사랑하는 형제들아 견실하며 흔들리지 말고",
+          "항상 주의 일에 더욱 힘쓰는 자들이 되라",
+          "이는 너희 수고가 주 안에서 헛되지 않은 줄 앎이라"
+        ]
+      },
+      "en": {
+        "text": "Therefore, my dear brothers and sisters, stand firm. Let nothing move you. Always give yourselves fully to the work of the Lord, because you know that your labor in the Lord is not in vain.",
+        "ref": "1 Corinthians 15:58",
+        "lines": [
+          "Therefore, my dear brothers and sisters, stand firm.",
+          "Let nothing move you. Always give yourselves fully",
+          "to the work of the Lord, because you know",
+          "that your labor in the Lord is not in vain."
+        ]
+      }
+    },
+    {
+      "id": "rom10-15",
+      "ko": {
+        "text": "보내심을 받지 아니하였으면 어찌 전파하리요 기록된 바 아름답도다 좋은 소식을 전하는 자들의 발이여 함과 같으니라",
+        "ref": "로마서 10:15",
+        "lines": [
+          "보내심을 받지 아니하였으면 어찌 전파하리요",
+          "기록된 바 아름답도다",
+          "좋은 소식을 전하는 자들의 발이여 함과 같으니라"
+        ]
+      },
+      "en": {
+        "text": "And how can anyone preach unless they are sent? As it is written: “How beautiful are the feet of those who bring good news!”",
+        "ref": "Romans 10:15",
+        "lines": [
+          "And how can anyone preach unless they are sent?",
+          "As it is written:",
+          "“How beautiful are the feet of those who bring good news!”"
+        ]
+      }
+    },
+    {
+      "id": "lk17-21",
+      "ko": {
+        "text": "또 여기 있다 저기 있다고도 못하리니 하나님의 나라는 너희 안에 있느니라",
+        "ref": "누가복음 17:21",
+        "lines": [
+          "또 여기 있다 저기 있다고도 못하리니",
+          "하나님의 나라는 너희 안에 있느니라"
+        ]
+      },
+      "en": {
+        "text": "Nor will people say, ‘Here it is,’ or ‘There it is,’ because the kingdom of God is in your midst.",
+        "ref": "Luke 17:21",
+        "lines": [
+          "Nor will people say, ‘Here it is,’ or ‘There it is,’",
+          "because the kingdom of God is in your midst."
+        ]
+      }
+    }
+  ]
+}

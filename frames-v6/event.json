@@ -1,0 +1,9 @@
+{
+  "_note": "행사 정보. albumUrl 에 공유 앨범(구글 드라이브 폴더 등) 링크를 넣으면 모든 결과물 좌상단에 QR이 들어갑니다. 비워 두면 QR 없이 사진 번호만 표시. 링크는 짧을수록 QR이 커져 잘 읽힙니다(단축 링크 권장). 바꾼 뒤 sw.js 의 CACHE 이름을 올릴 것.",
+  "date": "2026.12.27.",
+  "albumUrl": "",
+  "numberPrefix": "No.",
+  "numberDigits": 4,
+  "filePrefix": "SweetFestival",
+  "polaroidTitle": "Sweet Festival"
+}

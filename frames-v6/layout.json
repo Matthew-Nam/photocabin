@@ -1,0 +1,122 @@
+{
+  "_note": "PhotoCabin v6 프레임 레이아웃. 단위 px, 캔버스 1200×1776 (엽서 100×148mm, 약 300dpi). 인쇄 잘림 대비 안전 여백 35px 안쪽에 중요 요소 배치.",
+  "canvas": {
+    "width": 1200,
+    "height": 1776,
+    "safeMargin": 35
+  },
+  "slots": [
+    {
+      "x": 70,
+      "y": 206,
+      "w": 514,
+      "h": 601
+    },
+    {
+      "x": 616,
+      "y": 206,
+      "w": 514,
+      "h": 601
+    },
+    {
+      "x": 70,
+      "y": 839,
+      "w": 514,
+      "h": 601
+    },
+    {
+      "x": 616,
+      "y": 839,
+      "w": 514,
+      "h": 601
+    }
+  ],
+  "photo": {
+    "border": 8,
+    "radius": 14,
+    "borderColor": "#fffdf8"
+  },
+  "title": {
+    "text": "Sweet Festival",
+    "font": "PC-Script",
+    "weight": 700,
+    "size": 94,
+    "right": 1150,
+    "baseline": 146
+  },
+  "versePanel": {
+    "x": 170,
+    "y": 1460,
+    "w": 860,
+    "h": 264,
+    "radius": 26,
+    "fill": "rgba(255,253,247,0.9)",
+    "padX": 44,
+    "padY": 28
+  },
+  "verseText": {
+    "font": "PC-Batang",
+    "ko": {
+      "size": 40,
+      "minSize": 26,
+      "lineHeight": 1.5,
+      "maxLines": 4
+    },
+    "en": {
+      "size": 36,
+      "minSize": 23,
+      "lineHeight": 1.42,
+      "maxLines": 4
+    },
+    "refSize": 25,
+    "refGap": 14,
+    "color": "#4a3a2e"
+  },
+  "ink": "#5a4636",
+  "qr": {
+    "x": 36,
+    "y": 32,
+    "w": 319,
+    "h": 162,
+    "radius": 20,
+    "qrSize": 148,
+    "pad": 7,
+    "textX": 205,
+    "line1": "QR로 찍어",
+    "line2": "사진 받기",
+    "textSize": 22,
+    "noSize": 30
+  },
+  "date": {
+    "slot": 3,
+    "right": 24,
+    "bottom": 22,
+    "digital": {
+      "height": 38,
+      "color": "#ff8a1c",
+      "glow": "rgba(255,110,0,0.55)"
+    },
+    "script": {
+      "size": 46,
+      "color": "#fffaf2",
+      "outline": "rgba(60,40,30,0.5)"
+    }
+  },
+  "dark": {
+    "ink": "#d8cfbf",
+    "text": "#f3ece0",
+    "panelFill": "rgba(255,255,255,0.05)"
+  },
+  "polaroid": {
+    "card": {
+      "side": 16,
+      "top": 16,
+      "bottom": 56
+    },
+    "title": {
+      "size": 74,
+      "right": 1150,
+      "baseline": 138
+    }
+  }
+}

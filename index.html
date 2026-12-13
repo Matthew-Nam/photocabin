@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="PhotoCabin" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=7" />
   <title>PhotoCabin</title>
 </head>
 <body>
@@ -44,7 +44,7 @@
     <section id="selectScreen" class="screen content-screen" aria-label="사진 선택">
       <header class="page-header safe-top">
         <div>
-          <div class="eyebrow">STEP 2 / 4</div>
+          <div class="eyebrow">STEP 2 / 7</div>
           <h1>사진 4장을 선택하세요</h1>
           <p>8장 중 원하는 사진을 누르세요. 선택한 순서대로 결과에 배치됩니다.</p>
         </div>
@@ -60,35 +60,93 @@
     </section>
 
     <!-- 3. 배경 선택 -->
-    <section id="frameScreen" class="screen content-screen" aria-label="배경 선택">
+    <section id="bgScreen" class="screen content-screen" aria-label="배경 선택">
       <header class="page-header safe-top">
         <div>
-          <div class="eyebrow">STEP 3 / 4</div>
+          <div class="eyebrow">STEP 3 / 7</div>
           <h1>배경을 선택하세요</h1>
-          <p>10가지 프레임을 실제 완성 모습으로 비교한 뒤 하나를 선택하세요.</p>
+          <p>고른 사진 4장이 들어간 모습으로 8가지 배경을 비교해 보세요.</p>
         </div>
       </header>
 
-      <div id="frameGrid" class="frame-grid"></div>
+      <div id="bgGrid" class="bg-grid"></div>
 
       <div class="page-actions safe-bottom">
         <button id="backToPhotosBtn" class="secondary-button">사진 다시 선택</button>
+        <button id="toVerseBtn" class="primary-button" disabled>말씀 선택으로</button>
+      </div>
+    </section>
+
+    <!-- 4. 말씀 선택 -->
+    <section id="verseScreen" class="screen content-screen" aria-label="말씀 선택">
+      <header class="page-header safe-top">
+        <div>
+          <div class="eyebrow">STEP 4 / 7</div>
+          <h1>말씀을 선택하세요</h1>
+          <p>사진 아래에 들어갈 말씀을 하나 고르세요.</p>
+        </div>
+      </header>
+
+      <div class="verse-layout">
+        <div class="verse-preview"><canvas id="versePreview" width="1200" height="1776"></canvas></div>
+        <div id="verseList" class="verse-list"></div>
+      </div>
+
+      <div class="page-actions safe-bottom">
+        <button id="backToBgBtn" class="secondary-button">배경 다시 선택</button>
+        <button id="toLangBtn" class="primary-button" disabled>한글/영문 선택으로</button>
+      </div>
+    </section>
+
+    <!-- 5. 한글/영문 선택 -->
+    <section id="langScreen" class="screen content-screen" aria-label="한글 영문 선택">
+      <header class="page-header safe-top">
+        <div>
+          <div class="eyebrow">STEP 5 / 7</div>
+          <h1>한글 또는 영문</h1>
+          <p>말씀을 한글로 넣을지 영문으로 넣을지 고르세요.</p>
+        </div>
+      </header>
+
+      <div id="langGrid" class="lang-grid"></div>
+
+      <div class="page-actions safe-bottom">
+        <button id="backToVerseBtn" class="secondary-button">말씀 다시 선택</button>
+        <button id="toFilterBtn" class="primary-button" disabled>보정 선택으로</button>
+      </div>
+    </section>
+
+    <!-- 6. 보정 선택 -->
+    <section id="filterScreen" class="screen content-screen" aria-label="보정 선택">
+      <header class="page-header safe-top">
+        <div>
+          <div class="eyebrow">STEP 6 / 7</div>
+          <h1>보정을 선택하세요</h1>
+          <p>마음에 드는 느낌을 하나 고르세요. 폴라로이드는 날짜가 디지털 숫자로 들어갑니다.</p>
+        </div>
+        <button id="noFilterBtn" type="button" class="link-button">보정 없음</button>
+      </header>
+
+      <div id="filterGrid" class="filter-grid"></div>
+
+      <div class="page-actions safe-bottom">
+        <button id="backToLangBtn" class="secondary-button">한글/영문 다시 선택</button>
         <button id="toSaveBtn" class="primary-button" disabled>결과 만들기</button>
       </div>
     </section>
 
-    <!-- 4. 저장 -->
+    <!-- 6. 저장 -->
     <section id="saveScreen" class="screen content-screen save-screen" aria-label="사진 저장">
       <header class="page-header safe-top">
         <div>
-          <div class="eyebrow">STEP 4 / 4</div>
+          <div class="eyebrow">STEP 7 / 7</div>
           <h1>완성되었습니다</h1>
           <p>아래 이미지를 확인하고 파일로 다운로드하세요.</p>
         </div>
       </header>
 
       <div class="result-wrap">
-        <canvas id="resultCanvas" width="1200" height="1800"></canvas>
+        <canvas id="resultCanvas" width="1200" height="1776"></canvas>
       </div>
 
       <div class="download-area safe-bottom">
@@ -98,6 +156,9 @@
     </section>
   </main>
 
-  <script src="app.js?v=5"></script>
+  <script src="frames-v6/qr.js?v=7"></script>
+  <script src="frames-v6/filters.js?v=7"></script>
+  <script src="frames-v6/frame-compose.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

@@ -1,0 +1,65 @@
+[
+  {
+    "id": "bg05_sky",
+    "name": "하늘",
+    "file": "backgrounds/bg05_sky.jpg",
+    "accent": "#3b7aa3"
+  },
+  {
+    "id": "bg06_tree",
+    "name": "나무 언덕",
+    "file": "backgrounds/bg06_tree.jpg",
+    "accent": "#4c8547"
+  },
+  {
+    "id": "bg07_reeds",
+    "name": "갈대밭",
+    "file": "backgrounds/bg07_reeds.jpg",
+    "accent": "#b0673f"
+  },
+  {
+    "id": "bg08_sea",
+    "name": "바다",
+    "file": "backgrounds/bg08_sea.jpg",
+    "accent": "#367aa0"
+  },
+  {
+    "id": "pol1_white",
+    "name": "폴라로이드 화이트",
+    "theme": "polaroid",
+    "bg": "#FFFFFF",
+    "text": "#101820",
+    "card": "#FFFFFF",
+    "cardLine": "rgba(16,24,32,0.28)",
+    "accent": "#101820"
+  },
+  {
+    "id": "pol2_black",
+    "name": "폴라로이드 블랙",
+    "theme": "polaroid",
+    "bg": "#101820",
+    "text": "#F2AA4C",
+    "card": "#FFFFFF",
+    "accent": "#F2AA4C"
+  },
+  {
+    "id": "pol3_mocha",
+    "name": "폴라로이드 모카",
+    "theme": "polaroid",
+    "bg": "#A07855",
+    "text": "#D4B996",
+    "card": "#FBF7F0",
+    "accent": "#D4B996",
+    "verseWeight": 700
+  },
+  {
+    "id": "pol4_mustard",
+    "name": "폴라로이드 머스터드",
+    "theme": "polaroid",
+    "bg": "#DAA03D",
+    "text": "#616247",
+    "card": "#FBF7F0",
+    "accent": "#616247",
+    "verseWeight": 700
+  }
+]

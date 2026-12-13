@@ -1,7 +1,11 @@
+// PhotoCabin v6 — 촬영 8장 → 사진 4장 선택 → 배경 → 말씀 → 한/영 → 보정 → 완성
 const screens = {
   capture: document.getElementById('captureScreen'),
   select: document.getElementById('selectScreen'),
-  frame: document.getElementById('frameScreen'),
+  bg: document.getElementById('bgScreen'),
+  verse: document.getElementById('verseScreen'),
+  lang: document.getElementById('langScreen'),
+  filter: document.getElementById('filterScreen'),
   save: document.getElementById('saveScreen')
 };
 
@@ -19,39 +23,55 @@ const selectionCount = document.getElementById('selectionCount');
 const retakeBtn = document.getElementById('retakeBtn');
 const toFramesBtn = document.getElementById('toFramesBtn');
 
-const frameGrid = document.getElementById('frameGrid');
+const bgGrid = document.getElementById('bgGrid');
 const backToPhotosBtn = document.getElementById('backToPhotosBtn');
+const toVerseBtn = document.getElementById('toVerseBtn');
+
+const versePreview = document.getElementById('versePreview');
+const verseList = document.getElementById('verseList');
+const backToBgBtn = document.getElementById('backToBgBtn');
+const toLangBtn = document.getElementById('toLangBtn');
+
+const langGrid = document.getElementById('langGrid');
+const backToVerseBtn = document.getElementById('backToVerseBtn');
+const toFilterBtn = document.getElementById('toFilterBtn');
+
+const filterGrid = document.getElementById('filterGrid');
+const noFilterBtn = document.getElementById('noFilterBtn');
+const backToLangBtn = document.getElementById('backToLangBtn');
 const toSaveBtn = document.getElementById('toSaveBtn');
 
 const resultCanvas = document.getElementById('resultCanvas');
 const downloadBtn = document.getElementById('downloadBtn');
 const restartBtn = document.getElementById('restartBtn');
-const ctx = resultCanvas.getContext('2d');
 
 const TOTAL_SHOTS = 8;
 const PICK_COUNT = 4;
 const COUNTDOWN_SECONDS = 5;
 
-const FRAME_SOURCES = Array.from(
-  { length: 10 },
-  (_, index) => `frames/frame${index + 1}.png`
-);
-
-// Exact geometry measured from the supplied 1200x1800 frame.
-const PHOTO_SLOTS = [
-  { x: 43,  y: 160, w: 532, h: 628 },
-  { x: 625, y: 160, w: 532, h: 628 },
-  { x: 43,  y: 825, w: 532, h: 628 },
-  { x: 625, y: 825, w: 532, h: 628 }
-];
+// 새 프레임 자산 (배경 8종, 말씀, 레이아웃, 글꼴). 앱 시작 때 미리 불러 둔다.
+const ASSET_BASE = 'frames-v6/';
+const LANG_LABEL = { ko: '한글', en: 'English' };
+const NO_FILTER = 'none';            // '보정 없음' 선택값
+const PHOTO_NO_KEY = 'photocabin.photoNo';
 
 let stream = null;
 let shots = [];
 let selectedShotIndexes = [];
-let selectedFrameIndex = null;
-let frameImages = new Array(FRAME_SOURCES.length).fill(null);
 let finalBlob = null;
 let captureBusy = false;
+
+// 프레임 선택 상태: 기본값은 모두 "선택 안 됨" — 손님이 직접 고른다.
+let selectedBg = null;
+let selectedVerse = null;
+let selectedLang = null;
+let selectedFilter = null;    // 'clear' | 'warm' | 'soft' | 'polaroid' | 'none'
+let photoNo = null;           // 이번 손님의 사진 번호 (보정 단계에 들어갈 때 1회 발급)
+let chosenImages = null;      // 고른 사진 4장의 Image (배경 단계에 들어갈 때 한 번만 디코드)
+
+let assets = null;            // { layout, verses, backgrounds, event }
+const bgImages = [];
+const workCanvas = document.createElement('canvas'); // 썸네일 합성용 원본 크기 캔버스 1개를 재사용
 
 function showScreen(name) {
   Object.entries(screens).forEach(([key, el]) => el.classList.toggle('active', key === name));
@@ -62,7 +82,7 @@ async function enableCamera() {
   cameraBtn.disabled = true;
   try {
     if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error('이 브라우저에서는 카메라를 사용할 수 없습니다. iPad Safari에서 HTTPS 주소로 열어주세요.');
+      throw new Error('이 브라우저에서는 카메라를 사용할 수 없습니다. 갤럭시탭의 Chrome에서 HTTPS 주소로 열어주세요.');
     }
 
     stopCamera();
@@ -238,7 +258,6 @@ function updatePhotoSelectionUI() {
   selectionCount.textContent = `${selectedShotIndexes.length} / ${PICK_COUNT}`;
   toFramesBtn.disabled = selectedShotIndexes.length !== PICK_COUNT;
 }
-
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -246,28 +265,6 @@ function loadImage(src) {
     img.onerror = () => reject(new Error(`이미지를 불러올 수 없습니다: ${src}`));
     img.src = src;
   });
-}
-
-function drawCover(context, image, x, y, w, h) {
-  const imageW = image.naturalWidth || image.width;
-  const imageH = image.naturalHeight || image.height;
-  const imageRatio = imageW / imageH;
-  const targetRatio = w / h;
-
-  let sx = 0;
-  let sy = 0;
-  let sw = imageW;
-  let sh = imageH;
-
-  if (imageRatio > targetRatio) {
-    sw = imageH * targetRatio;
-    sx = (imageW - sw) / 2;
-  } else {
-    sh = imageW / targetRatio;
-    sy = (imageH - sh) / 2;
-  }
-
-  context.drawImage(image, sx, sy, sw, sh, x, y, w, h);
 }
 
 function imageFromDataURL(src) {
@@ -279,103 +276,217 @@ function imageFromDataURL(src) {
   });
 }
 
-function renderCompositeToCanvas(canvas, frameImage, chosenImages) {
-  const c = canvas.getContext('2d');
-  const scaleX = canvas.width / 1200;
-  const scaleY = canvas.height / 1800;
+// ---------------- 새 프레임 자산 ----------------
 
-  c.clearRect(0, 0, canvas.width, canvas.height);
-  c.fillStyle = '#fff';
-  c.fillRect(0, 0, canvas.width, canvas.height);
+const assetsReady = (async () => {
+  const getJSON = async path => {
+    const res = await fetch(ASSET_BASE + path);
+    if (!res.ok) throw new Error(`${path} 를 불러올 수 없습니다 (${res.status})`);
+    return res.json();
+  };
+  const [layout, verseData, backgrounds, event] = await Promise.all([
+    getJSON('layout.json'), getJSON('verses.json'), getJSON('backgrounds.json'), getJSON('event.json')
+  ]);
+  try {
+    await PCFrame.loadFonts(ASSET_BASE + 'fonts/');
+  } catch (_) {
+    // 글꼴을 못 읽어도 기본 글꼴로 계속 동작
+  }
+  assets = { layout, verses: verseData.verses, backgrounds, event };
+  return assets;
+})();
 
-  // 1) Draw the normal PNG frame as the background.
-  //    The PNG does NOT need transparent photo windows.
-  drawCover(c, frameImage, 0, 0, canvas.width, canvas.height);
-
-  // 2) Draw the selected photos ON TOP at the exact four photo positions.
-  chosenImages.forEach((img, index) => {
-    const slot = PHOTO_SLOTS[index];
-    drawCover(
-      c,
-      img,
-      slot.x * scaleX,
-      slot.y * scaleY,
-      slot.w * scaleX,
-      slot.h * scaleY
-    );
-  });
+async function getBgImage(index) {
+  const b = assets.backgrounds[index];
+  if (!b.file) return null;                    // 폴라로이드 판은 단색이라 이미지 파일이 없음
+  if (!bgImages[index]) bgImages[index] = await loadImage(ASSET_BASE + b.file);
+  return bgImages[index];
 }
 
-async function renderFrameChoices() {
-  frameGrid.innerHTML = '';
+/** 원본 크기로 합성한 뒤 썸네일 캔버스에 축소해 그린다 (dataURL 을 만들지 않아 메모리를 아낌). */
+function baseOptions(bgIndex) {
+  const b = assets.backgrounds[bgIndex];
+  return {
+    layout: assets.layout, photos: chosenImages, background: bgImages[bgIndex],
+    accent: b.accent, theme: b.theme, bgInfo: b, event: assets.event, photoNo,
+    dateStyle: dateStyleFor(null, bgIndex)
+  };
+}
 
-  const chosenSources = selectedShotIndexes.map(index => shots[index]);
-  const chosenImages = await Promise.all(chosenSources.map(imageFromDataURL));
+function composeInto(target, opts) {
+  const ctx = workCanvas.getContext('2d');
+  PCFrame.compose(ctx, opts);
+  const t = target.getContext('2d');
+  t.imageSmoothingQuality = 'high';
+  t.drawImage(workCanvas, 0, 0, target.width, target.height);
+}
 
-  for (let index = 0; index < FRAME_SOURCES.length; index += 1) {
+function makeThumbCanvas(w = 400) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = Math.round(w * 1776 / 1200);
+  return c;
+}
+
+// ---------------- STEP 3: 배경 ----------------
+
+async function renderBgChoices() {
+  bgGrid.innerHTML = '';
+  for (let i = 0; i < assets.backgrounds.length; i += 1) {
+    const b = assets.backgrounds[i];
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'frame-choice';
-    button.setAttribute('aria-label', `프레임 ${index + 1} 선택`);
-
-    try {
-      if (!frameImages[index]) {
-        frameImages[index] = await loadImage(`${FRAME_SOURCES[index]}?v=5`);
-      }
-
-      // Show the actual selected photos inside every frame thumbnail.
-      const preview = document.createElement('canvas');
-      preview.width = 260;
-      preview.height = 390;
-      renderCompositeToCanvas(preview, frameImages[index], chosenImages);
-
-      const img = document.createElement('img');
-      img.src = preview.toDataURL('image/jpeg', 0.86);
-      img.alt = `프레임 ${index + 1} 미리보기`;
-      button.appendChild(img);
-    } catch (error) {
-      const msg = document.createElement('div');
-      msg.className = 'frame-error';
-      msg.textContent = `frame${index + 1}.png 파일을 확인해주세요.`;
-      button.appendChild(msg);
-      button.disabled = true;
-    }
-
+    button.className = 'frame-choice bg-choice';
+    button.setAttribute('aria-label', `배경 ${b.name} 선택`);
+    const thumb = makeThumbCanvas(360);
+    button.appendChild(thumb);
     const label = document.createElement('div');
-    label.className = 'frame-label';
-    label.textContent = `${index + 1}`;
+    label.className = 'choice-label';
+    label.textContent = b.name;
     button.appendChild(label);
-
-    button.addEventListener('click', () => selectFrame(index));
-    frameGrid.appendChild(button);
+    button.addEventListener('click', () => { selectedBg = i; updateBgSelectionUI(); });
+    bgGrid.appendChild(button);
+    try {
+      await getBgImage(i);
+      composeInto(thumb, { ...baseOptions(i), verse: null });
+    } catch (error) {
+      button.disabled = true;
+      label.textContent = `${b.name} (불러오기 실패)`;
+    }
   }
-
-  updateFrameSelectionUI();
+  updateBgSelectionUI();
 }
 
-function selectFrame(index) {
-  if (!frameImages[index]) return;
-  selectedFrameIndex = index;
-  updateFrameSelectionUI();
+function updateBgSelectionUI() {
+  [...bgGrid.children].forEach((el, i) => el.classList.toggle('selected', i === selectedBg));
+  toVerseBtn.disabled = selectedBg === null;
 }
 
-function updateFrameSelectionUI() {
-  [...frameGrid.querySelectorAll('.frame-choice')].forEach((button, index) => {
-    button.classList.toggle('selected', index === selectedFrameIndex);
+// ---------------- STEP 4: 말씀 ----------------
+
+function renderVerseChoices() {
+  verseList.innerHTML = '';
+  assets.verses.forEach((v, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'verse-choice';
+    button.innerHTML = '<span class="verse-ko"></span><span class="verse-ref"></span><span class="verse-en"></span>';
+    button.querySelector('.verse-ko').textContent = v.ko.text;
+    button.querySelector('.verse-ref').textContent = v.ko.ref;
+    button.querySelector('.verse-en').textContent = `${v.en.text} — ${v.en.ref}`;
+    button.addEventListener('click', () => { selectedVerse = i; updateVerseSelectionUI(); });
+    verseList.appendChild(button);
   });
-  toSaveBtn.disabled = selectedFrameIndex === null;
+  updateVerseSelectionUI();
 }
+
+function updateVerseSelectionUI() {
+  [...verseList.children].forEach((el, i) => el.classList.toggle('selected', i === selectedVerse));
+  toLangBtn.disabled = selectedVerse === null;
+  PCFrame.compose(versePreview.getContext('2d'), {
+    ...baseOptions(selectedBg),
+    verse: selectedVerse === null ? null : assets.verses[selectedVerse],
+    lang: 'ko'
+  });
+}
+
+// ---------------- STEP 5: 한글 / 영문 ----------------
+
+function renderLangChoices() {
+  langGrid.innerHTML = '';
+  ['ko', 'en'].forEach(lang => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'frame-choice lang-choice';
+    const thumb = makeThumbCanvas(600);
+    button.appendChild(thumb);
+    const label = document.createElement('div');
+    label.className = 'choice-label';
+    label.textContent = LANG_LABEL[lang];
+    button.appendChild(label);
+    button.addEventListener('click', () => { selectedLang = lang; updateLangSelectionUI(); });
+    langGrid.appendChild(button);
+    composeInto(thumb, { ...baseOptions(selectedBg), verse: assets.verses[selectedVerse], lang });
+  });
+  updateLangSelectionUI();
+}
+
+function updateLangSelectionUI() {
+  [...langGrid.children].forEach((el, i) => el.classList.toggle('selected', ['ko', 'en'][i] === selectedLang));
+  toFilterBtn.disabled = selectedLang === null;
+}
+
+// ---------------- STEP 6: 보정 ----------------
+
+function issuePhotoNo() {
+  if (photoNo !== null) return photoNo;
+  let n = 0;
+  try { n = parseInt(localStorage.getItem(PHOTO_NO_KEY) || '0', 10) || 0; } catch (_) { /* 저장소 사용 불가 */ }
+  photoNo = n + 1;
+  try { localStorage.setItem(PHOTO_NO_KEY, String(photoNo)); } catch (_) { /* 계속 진행 */ }
+  return photoNo;
+}
+
+// 날짜(4번째 사진 우측 하단): 폴라로이드 판은 항상, 손그림 판은 폴라로이드 보정일 때 주황 디지털 숫자.
+// 그 외(손그림 판 + 다른 보정)는 필기체 숫자.
+function dateStyleFor(filterId, bgIndex = selectedBg) {
+  const b = bgIndex === null || bgIndex === undefined ? null : assets.backgrounds[bgIndex];
+  if (filterId === 'polaroid' || (b && b.theme === 'polaroid')) return 'digital';
+  return 'script';
+}
+
+function renderFilterChoices() {
+  filterGrid.innerHTML = '';
+  PCFilters.ORDER.forEach(id => {
+    const preset = PCFilters.PRESETS[id];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'frame-choice filter-choice';
+    const thumb = makeThumbCanvas(420);
+    button.appendChild(thumb);
+    const label = document.createElement('div');
+    label.className = 'choice-label';
+    label.textContent = preset.name;
+    button.appendChild(label);
+    button.addEventListener('click', () => { selectedFilter = id; updateFilterSelectionUI(); });
+    filterGrid.appendChild(button);
+    // 미리보기는 사진을 축소(칸 크기 정도)해서 필터 → 원본 해상도 처리는 확정 후 1번만
+    const small = chosenImages.map(img => PCFilters.filteredCopy(img, preset, 420));
+    composeInto(thumb, {
+      ...baseOptions(selectedBg), photos: small,
+      verse: assets.verses[selectedVerse], lang: selectedLang, dateStyle: dateStyleFor(id)
+    });
+  });
+  updateFilterSelectionUI();
+}
+
+function updateFilterSelectionUI() {
+  [...filterGrid.children].forEach((el, i) => el.classList.toggle('selected', PCFilters.ORDER[i] === selectedFilter));
+  noFilterBtn.classList.toggle('selected', selectedFilter === NO_FILTER);
+  toSaveBtn.disabled = selectedFilter === null;
+}
+
+// ---------------- STEP 6: 완성 ----------------
 
 async function composeResult() {
-  if (selectedShotIndexes.length !== PICK_COUNT || selectedFrameIndex === null) return;
-
-  const chosenSources = selectedShotIndexes.map(index => shots[index]);
-  const chosenImages = await Promise.all(chosenSources.map(imageFromDataURL));
-
-  renderCompositeToCanvas(resultCanvas, frameImages[selectedFrameIndex], chosenImages);
-
+  if (selectedShotIndexes.length !== PICK_COUNT || selectedBg === null || selectedVerse === null
+    || selectedLang === null || selectedFilter === null) return;
+  await getBgImage(selectedBg);
+  const preset = selectedFilter === NO_FILTER ? null : PCFilters.PRESETS[selectedFilter];
+  const photos = chosenImages.map(img => PCFilters.filteredCopy(img, preset)); // 원본 해상도로 1회만
+  PCFrame.compose(resultCanvas.getContext('2d'), {
+    ...baseOptions(selectedBg), photos,
+    verse: assets.verses[selectedVerse], lang: selectedLang, dateStyle: dateStyleFor(selectedFilter)
+  });
   finalBlob = await new Promise(resolve => resultCanvas.toBlob(resolve, 'image/jpeg', 0.97));
   downloadBtn.disabled = !finalBlob;
+}
+
+// 공유 앨범에서 손님이 자기 사진을 찾을 수 있도록 파일 이름에 인쇄된 번호를 넣는다 (예: SweetFestival_0012.jpg)
+function resultFileName() {
+  const ev = (assets && assets.event) || {};
+  const no = photoNo === null ? Date.now() : String(photoNo).padStart(ev.numberDigits || 4, '0');
+  return `${ev.filePrefix || 'PhotoCabin'}_${no}.jpg`;
 }
 
 function downloadResult() {
@@ -383,18 +494,22 @@ function downloadResult() {
   const url = URL.createObjectURL(finalBlob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `PhotoCabin-${Date.now()}.jpg`;
+  a.download = resultFileName();
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-
 async function startOver() {
   stopCamera();
   shots = [];
   selectedShotIndexes = [];
-  selectedFrameIndex = null;
+  selectedBg = null;
+  selectedVerse = null;
+  selectedLang = null;
+  selectedFilter = null;
+  photoNo = null;
+  chosenImages = null;
   finalBlob = null;
   updateCaptureUI();
   showScreen('capture');
@@ -411,13 +526,47 @@ captureBtn.addEventListener('click', captureOne);
 retakeBtn.addEventListener('click', startOver);
 toFramesBtn.addEventListener('click', async () => {
   if (selectedShotIndexes.length !== PICK_COUNT) return;
-  await renderFrameChoices();
-  showScreen('frame');
+  toFramesBtn.disabled = true;
+  try {
+    await assetsReady;
+    chosenImages = await Promise.all(selectedShotIndexes.map(i => imageFromDataURL(shots[i])));
+    // 사진을 다시 고른 경우: 이전 배경/말씀/언어 선택은 유지하되 미리보기는 새 사진으로 다시 그림
+    await renderBgChoices();
+    showScreen('bg');
+  } catch (error) {
+    alert(error.message || '배경을 불러오지 못했습니다.');
+  } finally {
+    toFramesBtn.disabled = selectedShotIndexes.length !== PICK_COUNT;
+  }
 });
 
 backToPhotosBtn.addEventListener('click', () => showScreen('select'));
+toVerseBtn.addEventListener('click', async () => {
+  if (selectedBg === null) return;
+  await getBgImage(selectedBg);
+  renderVerseChoices();
+  showScreen('verse');
+});
+
+backToBgBtn.addEventListener('click', () => showScreen('bg'));
+toLangBtn.addEventListener('click', () => {
+  if (selectedVerse === null) return;
+  renderLangChoices();
+  showScreen('lang');
+});
+
+backToVerseBtn.addEventListener('click', () => showScreen('verse'));
+toFilterBtn.addEventListener('click', () => {
+  if (selectedLang === null) return;
+  issuePhotoNo();
+  renderFilterChoices();
+  showScreen('filter');
+});
+
+noFilterBtn.addEventListener('click', () => { selectedFilter = NO_FILTER; updateFilterSelectionUI(); });
+backToLangBtn.addEventListener('click', () => showScreen('lang'));
 toSaveBtn.addEventListener('click', async () => {
-  if (selectedFrameIndex === null) return;
+  if (selectedFilter === null) return;
   toSaveBtn.disabled = true;
   try {
     await composeResult();
