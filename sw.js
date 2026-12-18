@@ -1,8 +1,9 @@
 // 캐시 이름에 버전을 둔다: 파일을 바꾸면 이 값을 올릴 것 (이전 캐시는 activate 때 삭제됨)
-const CACHE = 'photocabin-v6-sweet-12';
+const CACHE = 'photocabin-v6-sweet-13';
 const STATIC_FILES = [
   './',
   './index.html',
+  './start-bg.jpg',
   './styles.css',
   './app.js',
   './manifest.webmanifest',

@@ -23,7 +23,7 @@ button:disabled { cursor: default; opacity: .35; }
   inset: 0;
   z-index: 10;
   overflow: hidden;
-  background: #000;
+  background: #000 url("start-bg.jpg") center / cover no-repeat;   /* 카메라 켜기 전 첫 화면 배경 (꽉 차게) */
   color: #fff;
   align-items: stretch;
   justify-content: stretch;
@@ -35,8 +35,10 @@ button:disabled { cursor: default; opacity: .35; }
   height: 100%;
   object-fit: cover;
   transform: scaleX(-1);
-  background: #000;
+  background: transparent;
+  opacity: 0;              /* 카메라가 켜지기 전엔 숨김 (안드로이드 기본 회색 재생 아이콘이 보이지 않게) */
 }
+.capture-screen.live video { opacity: 1; background: #000; }
 .camera-shade {
   position: absolute;
   inset: 0;
@@ -90,7 +92,7 @@ button:disabled { cursor: default; opacity: .35; }
   position: absolute;
   z-index: 6;
   left: 50%;
-  top: 50%;
+  top: 70%;                /* 배경 사진 가운데 십자가가 가리지 않도록 아래쪽에 */
   transform: translate(-50%, -50%);
   width: min(420px, calc(100vw - 48px));
   padding: 24px;

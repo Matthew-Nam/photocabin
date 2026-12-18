@@ -110,6 +110,7 @@ async function enableCamera() {
 
     video.srcObject = stream;
     await video.play();
+    screens.capture.classList.add('live');
     cameraMessage.classList.add('hidden');
     captureBtn.disabled = false;
     updateCaptureUI();
@@ -133,6 +134,7 @@ function stopCamera() {
     stream = null;
   }
   video.srcObject = null;
+  screens.capture.classList.remove('live');
 }
 
 function sleep(ms) {
