@@ -1,7 +1,7 @@
 {
   "_note": "행사 정보. albumUrl 에 공유 앨범 링크를 넣으면 모든 결과물 좌상단에 QR이 들어갑니다(비우면 QR 없음). filmInfo 는 모든 판의 필름 정보 띠 문구(date 는 찍은 시각이 없을 때만 쓰는 예비값 — 실제로는 촬영 시각이 들어감) — 바꾸면 프레임 이미지(frames/*.jpg)를 다시 만들어야 합니다. 파일을 바꾼 뒤 sw.js 의 CACHE 이름을 올릴 것.",
   "date": "2026.12.27.",
-  "albumUrl": "",
+  "albumUrl": "https://photos.app.goo.gl/Jjytt6HUkttubaPF7",
   "numberPrefix": "No.",
   "numberDigits": 4,
   "filePrefix": "SweetFestival",
