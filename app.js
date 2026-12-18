@@ -296,10 +296,10 @@ const assetsReady = (async () => {
   return assets;
 })();
 
+// 프레임 이미지(frames/*.jpg): 바탕·사진 테두리·제목·필름 정보 띠·말씀 패널이 그려진 고정 부분
 async function getBgImage(index) {
   const b = assets.backgrounds[index];
-  if (!b.file) return null;                    // 폴라로이드 판은 단색이라 이미지 파일이 없음
-  if (!bgImages[index]) bgImages[index] = await loadImage(ASSET_BASE + b.file);
+  if (!bgImages[index]) bgImages[index] = await loadImage(ASSET_BASE + b.frame);
   return bgImages[index];
 }
 
@@ -307,7 +307,7 @@ async function getBgImage(index) {
 function baseOptions(bgIndex) {
   const b = assets.backgrounds[bgIndex];
   return {
-    layout: assets.layout, photos: chosenImages, background: bgImages[bgIndex],
+    layout: assets.layout, photos: chosenImages, frameImage: bgImages[bgIndex],
     accent: b.accent, theme: b.theme, bgInfo: b, event: assets.event, photoNo,
     dateStyle: dateStyleFor(null, bgIndex)
   };
@@ -427,11 +427,12 @@ function issuePhotoNo() {
   return photoNo;
 }
 
-// 날짜(4번째 사진 우측 하단): 폴라로이드 판은 항상, 손그림 판은 폴라로이드 보정일 때 주황 디지털 숫자.
-// 그 외(손그림 판 + 다른 보정)는 필기체 숫자.
+// 날짜(4번째 사진 우측 하단): 폴라로이드 판은 항상, 그 외 판은 폴라로이드 보정일 때 주황 디지털 숫자.
+// 그 외: 손그림 판은 필기체 숫자, 필름 판은 정보 띠에 날짜가 있으므로 사진 위에는 넣지 않음.
 function dateStyleFor(filterId, bgIndex = selectedBg) {
   const b = bgIndex === null || bgIndex === undefined ? null : assets.backgrounds[bgIndex];
   if (filterId === 'polaroid' || (b && b.theme === 'polaroid')) return 'digital';
+  if (b && b.theme === 'film') return null;
   return 'script';
 }
 

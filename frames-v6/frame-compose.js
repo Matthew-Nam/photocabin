@@ -1,6 +1,7 @@
 /*
  * PhotoCabin v6 프레임 합성 (외부 라이브러리 없음, 앱·미리보기 공용)
- * 순서: 배경 → 사진 4칸(흰 테두리 + 손그림 외곽선) → 우상단 "Sweet Festival" → 하단 말씀 패널(한/영)
+ * 고정 부분(바탕·사진 테두리/카드·제목·필름 정보 띠·말씀 패널)은 frames/*.jpg 프레임 이미지로 저장해 두고,
+ * 앱에서는 그 위에 사진 4장 → 날짜 → QR → 말씀 글자를 얹는다.
  *
  * 사용:
  *   await PCFrame.loadFonts('fonts/');                    // 한 번
@@ -134,7 +135,7 @@
 
   function drawVerse(ctx, L, verse, lang, accent, dark, style) {
     style = style || {};
-    const P = L.versePanel, V = L.verseText, cfg = V[lang];
+    const P = style.rect || L.versePanel, V = L.verseText, cfg = V[lang];
     const v = verse[lang];
     const ink = dark ? L.dark.ink : L.ink;
     const textColor = style.textColor || (dark ? L.dark.text : V.color);
@@ -197,86 +198,6 @@
     return { size, lines };
   }
 
-  function drawPhotos(ctx, L, photos, ink) {
-    const B = L.photo;
-    L.slots.forEach((s, i) => {
-      ctx.save();
-      roundRectPath(ctx, s.x - B.border, s.y - B.border, s.w + B.border * 2, s.h + B.border * 2, B.radius + B.border);
-      ctx.fillStyle = B.borderColor;
-      ctx.fill();
-      ctx.restore();
-      ctx.save();
-      roundRectPath(ctx, s.x, s.y, s.w, s.h, B.radius);
-      ctx.clip();
-      if (photos && photos[i]) drawCover(ctx, photos[i], s.x, s.y, s.w, s.h);
-      else { ctx.fillStyle = '#e8e2d8'; ctx.fillRect(s.x, s.y, s.w, s.h); }
-      ctx.restore();
-      ctx.save();
-      roughRoundRectPath(ctx, s.x - B.border, s.y - B.border, s.w + B.border * 2, s.h + B.border * 2, B.radius + B.border, rng(11 + i), 2.4);
-      ctx.strokeStyle = ink || L.ink;
-      ctx.lineWidth = 2.8;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-      ctx.restore();
-    });
-  }
-
-  // ---------------- 좌상단 QR 스티커 (공유 앨범 안내 + 사진 번호) ----------------
-  function drawQRSticker(ctx, L, ev, photoNo, dark, clean) {
-    const Q = L.qr;
-    const url = ev && ev.albumUrl ? String(ev.albumUrl).trim() : '';
-    const noText = photoNo == null ? null
-      : `${(ev && ev.numberPrefix) || 'No.'}${String(photoNo).padStart((ev && ev.numberDigits) || 4, '0')}`;
-    if (!url && !noText) return null;
-    let qr = null;
-    if (url && global.PCQR) {
-      // 오류 정정 M 이 기본. 링크가 길어 칸이 4px 미만이 되면 L 로 바꿔 칸을 키운다 (인쇄물 판독성 우선).
-      const cells = q => Math.floor(Q.qrSize / q.size);
-      try { qr = global.PCQR.encode(url, 'M'); } catch (e) { qr = null; }
-      if (!qr || cells(qr) < 4) {
-        try { const l = global.PCQR.encode(url, 'L'); if (!qr || cells(l) > cells(qr)) qr = l; } catch (e) { /* 너무 긴 링크 */ }
-      }
-    }
-    const w = qr ? Q.w : Q.w - Q.qrSize - Q.pad;   // QR 없으면 번호만 담는 작은 스티커
-    ctx.save();
-    if (clean) {   // 폴라로이드 판: 반듯한 흰 카드 (흰 배경이면 가는 테두리)
-      roundRectPath(ctx, Q.x, Q.y, w, Q.h, 3);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      if (clean.line) { ctx.strokeStyle = clean.line; ctx.lineWidth = 1.5; ctx.stroke(); }
-    } else {
-      roughRoundRectPath(ctx, Q.x, Q.y, w, Q.h, Q.radius, rng(55), 2.4);
-      ctx.fillStyle = '#ffffff';                        // QR 판독을 위해 순백 (여백 역할)
-      ctx.fill();
-      ctx.strokeStyle = dark ? L.dark.ink : L.ink;
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-    }
-    let info = null;
-    if (qr) info = global.PCQR.draw(ctx, qr, Q.x + Q.pad, Q.y + (Q.h - Q.qrSize) / 2, Q.qrSize, 0);
-    // 글자는 실제 그려진 QR 오른쪽에서 시작 (설정값과 실제 QR 폭 중 큰 쪽) → 글자가 QR을 덮는 일 방지
-    const tx = qr ? Math.max(Q.textX, info.x + info.w + 12) : Q.x + 18;
-    const tw = Q.x + w - tx - 12;
-    ctx.fillStyle = clean ? '#101820' : '#4a3a2e';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = `700 ${Q.textSize}px "PC-Batang", serif`;
-    if (qr) {
-      ctx.fillText(Q.line1, tx, Q.y + 44, tw);
-      ctx.fillText(Q.line2, tx, Q.y + 44 + Q.textSize * 1.35, tw);
-    } else {
-      ctx.fillText('사진 번호', tx, Q.y + 52, tw);
-    }
-    if (noText) {
-      ctx.font = clean ? `400 ${Q.noSize}px "PC-Serif", serif` : `700 ${Q.noSize}px "PC-Batang", serif`;
-      ctx.fillStyle = clean ? '#101820' : '#8a5a3b';
-      ctx.fillText(noText, tx, Q.y + Q.h - 26, tw);
-    }
-    ctx.restore();
-    return info ? { version: qr.version, modulePx: info.modulePx, ecl: qr.ecl } : { version: null };
-  }
-
   // ---------------- 4번째 사진 우측 하단 날짜 ----------------
   // 7세그먼트 디지털 숫자 (필름 카메라 날짜 각인 느낌). 글꼴 없이 도형으로 그려 기기마다 같은 모양.
   const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
@@ -335,10 +256,10 @@
 
   function drawDate(ctx, L, ev, style, rect) {
     if (!ev || !ev.date) return;
-    const D = L.date, s = rect || L.slots[D.slot];
+    const D = L.date, s = rect;
     const right = s.x + s.w - D.right, baseline = s.y + s.h - D.bottom;
     ctx.save();
-    roundRectPath(ctx, s.x, s.y, s.w, s.h, L.photo.radius);
+    roundRectPath(ctx, s.x, s.y, s.w, s.h, s.r || 0);
     ctx.clip();
     if (style === 'digital') {
       drawDigital(ctx, ev.date, right, baseline, D.digital.height, D.digital.color, D.digital.glow);
@@ -356,66 +277,183 @@
     ctx.restore();
   }
 
-  // ---------------- 폴라로이드 판: 단색 배경 + 폴라로이드 카드 + 세리프 ----------------
-  function polaroidPhotoRect(L, i) {
-    const s = L.slots[i], C = L.polaroid.card;
-    return { x: s.x + C.side, y: s.y + C.top, w: s.w - C.side * 2, h: s.h - C.top - C.bottom };
+
+  // ---------------- 판 종류별 사진 칸 ----------------
+  // hand: 손그림 배경(흰 테두리 + 손그림 외곽선), polaroid: 흰 카드 안, film: 테두리 없는 사진
+  function themeOf(o) { return (o.bgInfo && o.bgInfo.theme) || 'hand'; }
+
+  function photoRects(L, theme) {
+    if (theme === 'polaroid') {
+      const C = L.polaroid.card;
+      return L.polaroid.slots.map(s => ({ x: s.x + C.side, y: s.y + C.top, w: s.w - C.side * 2, h: s.h - C.top - C.bottom, r: 0 }));
+    }
+    if (theme === 'film') return L.film.slots.map(s => ({ x: s.x, y: s.y, w: s.w, h: s.h, r: 0 }));
+    return L.slots.map(s => ({ x: s.x, y: s.y, w: s.w, h: s.h, r: L.photo.radius }));
   }
 
-  function spaced(ctx, px) { if ('letterSpacing' in ctx) ctx.letterSpacing = px; }
+  // ---------------- 필름 정보 띠 (모든 판 공통, 판마다 모양만 다름) ----------------
+  // 오른쪽 로고 자리는 비워 둔다.
+  function drawInfoBar(ctx, L, o, theme) {
+    const B = L.bars[theme], I = L.barInfo, info = (o.event && o.event.filmInfo) || {};
+    ctx.save();
+    if (B.rough) {
+      roughRoundRectPath(ctx, B.x, B.y, B.w, B.h, 12, rng(77), 2.4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = L.ink; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(B.x, B.y, B.w, B.h);
+      if (o.bgInfo && o.bgInfo.cardLine) {
+        ctx.strokeStyle = o.bgInfo.cardLine; ctx.lineWidth = 1.5;
+        ctx.strokeRect(B.x + 0.75, B.y + 0.75, B.w - 1.5, B.h - 1.5);
+      }
+    }
+    const midY = B.y + B.h / 2;
+    const line = (text, x, y, size, weight, color) => {
+      ctx.font = `${weight} ${size}px "PC-Sans", sans-serif`;
+      ctx.fillStyle = color;
+      ctx.fillText(text || '', x, y);
+    };
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    line(info.exposure, B.x + B.padX, midY - 6, I.line1Size, 600, I.strong);
+    line(info.date, B.x + B.padX, midY + I.line2Size + 4, I.line2Size, 400, I.weak);
+    ctx.font = `600 ${I.line1Size}px "PC-Sans", sans-serif`;
+    const w1 = ctx.measureText(info.model || '').width;
+    ctx.font = `400 ${I.line2Size}px "PC-Sans", sans-serif`;
+    const w2 = ctx.measureText(info.lens || '').width;
+    const textX = B.x + B.w - B.padX - Math.max(w1, w2);
+    ctx.fillStyle = I.divider;
+    ctx.fillRect(textX - I.dividerGap, midY - I.dividerH / 2, 1.5, I.dividerH);
+    line(info.model, textX, midY - 6, I.line1Size, 600, I.strong);
+    line(info.lens, textX, midY + I.line2Size + 4, I.line2Size, 400, I.weak);
+    ctx.restore();
+  }
 
-  function composePolaroid(ctx, o) {
-    const L = o.layout, P = L.polaroid, b = o.bgInfo;
-    ctx.fillStyle = b.bg;
-    ctx.fillRect(0, 0, L.canvas.width, L.canvas.height);
-    // 사진 카드 (흰 카드 + 아래쪽 넓은 여백)
-    L.slots.forEach((s, i) => {
+  // ---------------- 고정 부분 (프레임 이미지로 저장되는 부분) ----------------
+  function drawStatic(ctx, o) {
+    const L = o.layout, theme = themeOf(o), b = o.bgInfo || {}, W = L.canvas.width, H = L.canvas.height;
+    const rects = photoRects(L, theme);
+    const title = (o.event && o.event.title) || 'Sweet Festival';
+    if (theme === 'polaroid') {
+      ctx.fillStyle = b.bg; ctx.fillRect(0, 0, W, H);
+      L.polaroid.slots.forEach(s => {
+        ctx.fillStyle = b.card; ctx.fillRect(s.x, s.y, s.w, s.h);
+        if (b.cardLine) { ctx.strokeStyle = b.cardLine; ctx.lineWidth = 1.5; ctx.strokeRect(s.x + 0.75, s.y + 0.75, s.w - 1.5, s.h - 1.5); }
+      });
+      rects.forEach(r => { ctx.fillStyle = '#d9d6d0'; ctx.fillRect(r.x, r.y, r.w, r.h); });
       ctx.save();
-      ctx.fillStyle = b.card;
-      ctx.fillRect(s.x, s.y, s.w, s.h);
-      if (b.cardLine) { ctx.strokeStyle = b.cardLine; ctx.lineWidth = 1.5; ctx.strokeRect(s.x + 0.75, s.y + 0.75, s.w - 1.5, s.h - 1.5); }
-      const r = polaroidPhotoRect(L, i);
-      ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+      ctx.fillStyle = b.text; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      ctx.font = `italic 400 ${L.polaroid.title.size}px "PC-Serif", "Times New Roman", serif`;
+      ctx.fillText(title, L.polaroid.title.right, L.polaroid.title.baseline);
+      ctx.restore();
+    } else if (theme === 'film') {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, b.top); g.addColorStop(1, b.bottom);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      rects.forEach(r => { ctx.fillStyle = '#d9d6d0'; ctx.fillRect(r.x, r.y, r.w, r.h); });
+      ctx.save();
+      ctx.fillStyle = b.titleColor; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      ctx.font = `600 ${L.film.title.size}px "PC-Sans", sans-serif`;
+      ctx.fillText(title, L.film.title.right, L.film.title.baseline);
+      ctx.restore();
+    } else {
+      if (o.background) ctx.drawImage(o.background, 0, 0, W, H);
+      const P = L.photo;
+      rects.forEach((r, i) => {
+        ctx.save();
+        roundRectPath(ctx, r.x - P.border, r.y - P.border, r.w + P.border * 2, r.h + P.border * 2, P.radius + P.border);
+        ctx.fillStyle = P.borderColor; ctx.fill();
+        roundRectPath(ctx, r.x, r.y, r.w, r.h, P.radius);
+        ctx.fillStyle = '#e8e2d8'; ctx.fill();
+        roughRoundRectPath(ctx, r.x - P.border, r.y - P.border, r.w + P.border * 2, r.h + P.border * 2, P.radius + P.border, rng(11 + i), 2.4);
+        ctx.strokeStyle = L.ink; ctx.lineWidth = 2.8; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.restore();
+      });
+      drawTitle(ctx, L, o.accent || b.accent, false);
+      // 말씀 패널(글자는 사진마다 다르므로 나중에 얹음)
+      const V = L.verseRect;
+      ctx.save();
+      roughRoundRectPath(ctx, V.x, V.y, V.w, V.h, V.radius, rng(99), 3);
+      ctx.fillStyle = L.versePanel.fill; ctx.fill();
+      ctx.strokeStyle = L.ink; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.restore();
+    }
+    drawInfoBar(ctx, L, o, theme);
+  }
+
+  // ---------------- 좌상단 QR (글자 없이 QR만) ----------------
+  function drawQR(ctx, L, o, theme) {
+    const url = o.event && o.event.albumUrl ? String(o.event.albumUrl).trim() : '';
+    if (!url || !global.PCQR) return null;
+    const Q = L.qr;
+    const cells = q => Math.floor(Q.qrSize / q.size);
+    let qr = null;
+    // 오류 정정 M 이 기본. 링크가 길어 칸이 4px 미만이 되면 L 로 바꿔 칸을 키운다 (인쇄물 판독성 우선).
+    try { qr = global.PCQR.encode(url, 'M'); } catch (e) { qr = null; }
+    if (!qr || cells(qr) < 4) {
+      try { const l = global.PCQR.encode(url, 'L'); if (!qr || cells(l) > cells(qr)) qr = l; } catch (e) { /* 너무 긴 링크 */ }
+    }
+    if (!qr) return null;
+    ctx.save();
+    if (theme === 'hand') {
+      roughRoundRectPath(ctx, Q.x, Q.y, Q.size, Q.size, Q.radius, rng(55), 2.4);
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.strokeStyle = L.ink; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.stroke();
+    } else {
+      roundRectPath(ctx, Q.x, Q.y, Q.size, Q.size, 3);
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      if (o.bgInfo && o.bgInfo.cardLine) { ctx.strokeStyle = o.bgInfo.cardLine; ctx.lineWidth = 1.5; ctx.stroke(); }
+    }
+    const info = global.PCQR.draw(ctx, qr, Q.x + (Q.size - Q.qrSize) / 2, Q.y + (Q.size - Q.qrSize) / 2, Q.qrSize, 0);
+    ctx.restore();
+    return { version: qr.version, modulePx: info.modulePx, ecl: qr.ecl };
+  }
+
+  // ---------------- 바뀌는 부분 (사진·날짜·QR·말씀 글자) ----------------
+  function drawDynamic(ctx, o) {
+    const L = o.layout, theme = themeOf(o), b = o.bgInfo || {};
+    const rects = photoRects(L, theme);
+    rects.forEach((r, i) => {
+      ctx.save();
+      roundRectPath(ctx, r.x, r.y, r.w, r.h, r.r);
+      ctx.clip();
       if (o.photos && o.photos[i]) drawCover(ctx, o.photos[i], r.x, r.y, r.w, r.h);
-      else { ctx.fillStyle = '#d9d6d0'; ctx.fillRect(r.x, r.y, r.w, r.h); }
       ctx.restore();
     });
-    // 폴라로이드 판은 보정과 상관없이 항상 4번째 사진 우측 하단에 주황 디지털 날짜
-    drawDate(ctx, L, o.event, 'digital', polaroidPhotoRect(L, L.date.slot));
-    // 우상단: 행사 이름 (세리프)
-    ctx.save();
-    ctx.fillStyle = b.text;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = `italic 400 ${P.title.size}px "PC-Serif", "Times New Roman", serif`;
-    ctx.fillText((o.event && o.event.polaroidTitle) || 'Sweet Festival', P.title.right, P.title.baseline);
-    ctx.restore();
-    const qr = drawQRSticker(ctx, L, o.event, o.photoNo, false, { line: b.cardLine || null });
-    const info = o.verse ? drawVerse(ctx, L, o.verse, o.lang || 'ko', b.text, false, {
-      panel: false, textColor: b.text, refColor: b.text, fontKo: 'PC-Batang', fontEn: 'PC-Serif',
-      weight: b.verseWeight || 400, refFontKo: 'PC-Batang', refFontEn: 'PC-Serif',
-      refWeight: b.verseWeight || 400, refSpacing: '3px', refFormat: r => `— ${r} —`
-    }) : {};
+    const dateStyle = theme === 'polaroid' ? 'digital' : o.dateStyle;   // 폴라로이드 판은 항상 디지털
+    if (dateStyle) drawDate(ctx, L, o.event, dateStyle, rects[L.date.slot]);
+    const qr = drawQR(ctx, L, o, theme);
+    let info = {};
+    if (o.verse) {
+      const base = { rect: L.verseRect, panel: false };
+      const style = theme === 'polaroid'
+        ? { textColor: b.text, refColor: b.text, fontKo: 'PC-Batang', fontEn: 'PC-Serif', weight: b.verseWeight || 400,
+            refFontKo: 'PC-Batang', refFontEn: 'PC-Serif', refWeight: b.verseWeight || 400, refSpacing: '3px', refFormat: x => `— ${x} —` }
+        : theme === 'film'
+          ? { textColor: b.text, refColor: '#6A6A70', fontKo: 'PC-Sans', fontEn: 'PC-Sans',
+              refFontKo: 'PC-Sans', refFontEn: 'PC-Sans', refWeight: 400, refSpacing: '1px' }
+          : {};
+      info = drawVerse(ctx, L, o.verse, o.lang || 'ko', o.accent || b.accent, false, Object.assign(base, style));
+    }
     return Object.assign({}, info, { qr });
   }
 
   /**
-   * o: { layout, background, photos(필터 적용된 4장), verse, lang, accent, theme('dark'|'polaroid'|undefined), bgInfo,
-   *      event(event.json), photoNo, dateStyle('digital'|'script'|null) }
+   * o: { layout, bgInfo(backgrounds.json 항목), frameImage(프레임 이미지, 있으면 고정 부분 대신 사용),
+   *      background(손그림 원본 배경, 프레임 이미지 만들 때만), photos(필터 적용된 4장), verse, lang, accent,
+   *      event(event.json), dateStyle('digital'|'script'|null), staticOnly(프레임 이미지 생성용) }
    */
   function compose(ctx, o) {
     const L = o.layout;
-    const dark = o.theme === 'dark';
     ctx.canvas.width = L.canvas.width;
     ctx.canvas.height = L.canvas.height;
-    if (o.theme === 'polaroid' && o.bgInfo) return composePolaroid(ctx, o);
-    if (o.background) ctx.drawImage(o.background, 0, 0, L.canvas.width, L.canvas.height);
-    drawPhotos(ctx, L, o.photos, dark ? L.dark.ink : L.ink);
-    if (o.dateStyle) drawDate(ctx, L, o.event, o.dateStyle);
-    drawTitle(ctx, L, o.accent, dark);
-    const qr = drawQRSticker(ctx, L, o.event, o.photoNo, dark);
-    const info = o.verse ? drawVerse(ctx, L, o.verse, o.lang || 'ko', o.accent, dark) : {};
-    return Object.assign({}, info, { qr });
+    if (o.frameImage) ctx.drawImage(o.frameImage, 0, 0, L.canvas.width, L.canvas.height);
+    else drawStatic(ctx, o);
+    if (o.staticOnly) return {};
+    return drawDynamic(ctx, o);
   }
 
   async function loadFonts(base) {
@@ -426,6 +464,8 @@
       new FontFace('PC-Serif', `url(${base}Tinos-Regular.woff2)`, { weight: '400' }),
       new FontFace('PC-Serif', `url(${base}Tinos-Italic.woff2)`, { weight: '400', style: 'italic' }),
       new FontFace('PC-Serif', `url(${base}Tinos-Bold.woff2)`, { weight: '700' }),
+      new FontFace('PC-Sans', `url(${base}Pretendard-Regular.woff2)`, { weight: '400' }),
+      new FontFace('PC-Sans', `url(${base}Pretendard-SemiBold.woff2)`, { weight: '600' }),
     ];
     await Promise.all(faces.map(f => f.load().then(ff => document.fonts.add(ff))));
   }

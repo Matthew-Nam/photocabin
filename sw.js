@@ -1,5 +1,5 @@
 // 캐시 이름에 버전을 둔다: 파일을 바꾸면 이 값을 올릴 것 (이전 캐시는 activate 때 삭제됨)
-const CACHE = 'photocabin-v6-sweet-4';
+const CACHE = 'photocabin-v6-sweet-7';
 const STATIC_FILES = [
   './',
   './index.html',
@@ -22,10 +22,16 @@ const STATIC_FILES = [
   './frames-v6/fonts/Tinos-Regular.woff2',
   './frames-v6/fonts/Tinos-Italic.woff2',
   './frames-v6/fonts/Tinos-Bold.woff2',
-  './frames-v6/backgrounds/bg05_sky.jpg',
-  './frames-v6/backgrounds/bg06_tree.jpg',
-  './frames-v6/backgrounds/bg07_reeds.jpg',
-  './frames-v6/backgrounds/bg08_sea.jpg'
+  './frames-v6/fonts/Pretendard-Regular.woff2',
+  './frames-v6/fonts/Pretendard-SemiBold.woff2',
+  './frames-v6/frames/pol1_white.jpg',
+  './frames-v6/frames/pol2_black.jpg',
+  './frames-v6/frames/pol3_mocha.jpg',
+  './frames-v6/frames/pol4_mustard.jpg',
+  './frames-v6/frames/film1_lavender.jpg',
+  './frames-v6/frames/film2_warm.jpg',
+  './frames-v6/frames/film3_sage.jpg',
+  './frames-v6/frames/film4_gray.jpg'
 ];
 
 self.addEventListener('install', event => {

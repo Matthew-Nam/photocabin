@@ -359,9 +359,9 @@ h1 { margin: 4px 0 7px; font-size: clamp(31px, 5vw, 54px); line-height: 1.05; le
 .frame-choice canvas { width: 100%; height: auto; display: block; background: #fff; }
 .bg-choice, .lang-choice { aspect-ratio: auto; background: #fff; }
 .choice-label {
-  padding: 10px 8px 12px;
+  padding: 8px 6px 10px;
   font-weight: 850;
-  font-size: 15px;
+  font-size: 14px;
   text-align: center;
   background: #fff;
 }
@@ -434,7 +434,7 @@ h1 { margin: 4px 0 7px; font-size: clamp(31px, 5vw, 54px); line-height: 1.05; le
 @media (max-width: 900px) {
   .frame-grid { grid-template-columns: repeat(3, 1fr); }
   .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(580px, 100%); margin: 0 auto; }
-  .bg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bg-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 }
 
 @media (max-width: 780px) {
@@ -446,7 +446,8 @@ h1 { margin: 4px 0 7px; font-size: clamp(31px, 5vw, 54px); line-height: 1.05; le
   .content-screen { padding-left: 14px; padding-right: 14px; }
   .page-actions { grid-template-columns: 1fr; }
   .photo-grid, .frame-grid { gap: 9px; }
-  .frame-grid, .bg-grid { grid-template-columns: repeat(2, 1fr); }
+  .frame-grid { grid-template-columns: repeat(2, 1fr); }
+  .bg-grid { grid-template-columns: repeat(3, 1fr); }
   .verse-layout { grid-template-columns: 1fr; }
   .verse-preview { position: static; width: 70%; margin: 0 auto; }
   .photo-choice, .frame-choice { border-radius: 12px; }
