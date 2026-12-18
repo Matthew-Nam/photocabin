@@ -1,8 +1,8 @@
 /*
  * PhotoCabin 보정 필터 (외부 라이브러리 없음). 사진 4칸에만 적용하고 프레임 배경에는 쓰지 않는다.
- * - 맑게/따뜻하게/은은하게: 아주 약한 보정 (보정했다는 티가 나지 않게)
- * - 폴라로이드: 눈에 보이는 스타일 필터 (바랜 대비·들뜬 검정·그림자 청록/밝은 곳 따뜻함·약한 비네트)
- * 값은 아래 PRESETS 한 곳에서 조정한다 (현장 시험 인쇄 후 조정 예정). 그레인은 인쇄 품질 때문에 0.
+ * - PRESETS 값이 강도 100% 기준. 손님이 슬라이더로 0~150% 조절 → scaled(preset, k) 로 모든 값에 k 를 곱함
+ * - v6.1: 이전 값(3~6%)은 차이가 거의 안 보여서 약 2.5배로 올림 (이전 값 ≈ 지금의 40%)
+ * - 폴라로이드: 바랜 대비·들뜬 검정·그림자 청록/밝은 곳 따뜻함·비네트. 그레인은 인쇄 품질 때문에 0.
  * 노출·대비·검정·바램은 양 끝(0,1)을 고정하는 곡선이라 흰색·검정이 뭉개지는 클리핑이 생기지 않는다.
  *
  * applyPreset(canvas, preset, maskOptional) — maskOptional: 캔버스와 같은 크기의 Uint8Array(0~255) 가중치.
@@ -12,14 +12,27 @@
   'use strict';
 
   const PRESETS = {
-    clear:    { id: 'clear',    name: '맑게',     exposure: 0.04, contrast: 0.05, saturation: 0.05, sharpen: 0.15 },
-    warm:     { id: 'warm',     name: '따뜻하게', exposure: 0.03, temperature: 0.06, saturation: 0.03, glow: 0.15 },
-    soft:     { id: 'soft',     name: '은은하게', contrast: -0.04, blackLift: 0.03, saturation: -0.04, temperature: 0.02 },
-    polaroid: { id: 'polaroid', name: '폴라로이드', exposure: 0.03, contrast: -0.10, blackLift: 0.07, fade: 0.05,
-                saturation: -0.12, temperature: 0.05,
-                splitShadow: [-0.01, 0.02, 0.03], splitHighlight: [0.03, 0.015, -0.02], vignette: 0.12 }
+    clear:    { id: 'clear',    name: '맑게',     exposure: 0.10, contrast: 0.14, saturation: 0.16, sharpen: 0.35 },
+    warm:     { id: 'warm',     name: '따뜻하게', exposure: 0.06, temperature: 0.16, saturation: 0.08, glow: 0.30,
+                splitHighlight: [0.02, 0.01, -0.02] },
+    soft:     { id: 'soft',     name: '은은하게', exposure: 0.04, contrast: -0.12, blackLift: 0.07, saturation: -0.12,
+                temperature: 0.04, glow: 0.20 },
+    polaroid: { id: 'polaroid', name: '폴라로이드', exposure: 0.05, contrast: -0.18, blackLift: 0.12, fade: 0.07,
+                saturation: -0.22, temperature: 0.10,
+                splitShadow: [-0.02, 0.04, 0.06], splitHighlight: [0.06, 0.03, -0.04], vignette: 0.25 }
   };
   const ORDER = ['clear', 'warm', 'soft', 'polaroid'];
+
+  /** 강도 k(0~1.5)를 곱한 복사본. 숫자·배열 값만 바꾸고 id·name 은 그대로. */
+  function scaled(preset, k) {
+    if (!preset) return null;
+    const out = {};
+    for (const key of Object.keys(preset)) {
+      const v = preset[key];
+      out[key] = typeof v === 'number' ? v * k : Array.isArray(v) ? v.map(x => x * k) : v;
+    }
+    return out;
+  }
 
   function toneLUT(p) {
     const lut = new Float32Array(256);
@@ -107,5 +120,5 @@
     return preset ? applyPreset(c, preset) : c;
   }
 
-  global.PCFilters = { PRESETS, ORDER, applyPreset, filteredCopy, toneLUT };
+  global.PCFilters = { PRESETS, ORDER, applyPreset, filteredCopy, toneLUT, scaled };
 })(typeof window !== 'undefined' ? window : globalThis);

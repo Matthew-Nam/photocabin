@@ -38,6 +38,9 @@ const toFilterBtn = document.getElementById('toFilterBtn');
 
 const filterGrid = document.getElementById('filterGrid');
 const noFilterBtn = document.getElementById('noFilterBtn');
+const strengthRow = document.getElementById('strengthRow');
+const strengthRange = document.getElementById('strengthRange');
+const strengthValue = document.getElementById('strengthValue');
 const backToLangBtn = document.getElementById('backToLangBtn');
 const toSaveBtn = document.getElementById('toSaveBtn');
 
@@ -73,6 +76,7 @@ let captureBusy = false;
 let selectedBg = null;
 let selectedVerse = null;
 let selectedLang = null;
+let filterStrength = 1;        // 보정 강도 (0~1.5, 슬라이더)
 let selectedFilter = null;    // 'clear' | 'warm' | 'soft' | 'polaroid' | 'none'
 let shotTime = null;          // 마지막 사진을 찍은 시각 → 필름 정보 띠에 표시
 let photoNo = null;           // 이번 손님의 사진 번호 (보정 단계에 들어갈 때 1회 발급)
@@ -459,34 +463,54 @@ function dateStyleFor(filterId, bgIndex = selectedBg) {
   return 'script';
 }
 
+// 보정 카드: 프레임 전체를 줄이면 사진이 작아 차이가 안 보이므로, 고른 사진 1장을 크게 보여 준다.
+function currentPreset(id) {
+  return id === NO_FILTER || id === null ? null : PCFilters.scaled(PCFilters.PRESETS[id], filterStrength);
+}
+
 function renderFilterChoices() {
   filterGrid.innerHTML = '';
   PCFilters.ORDER.forEach(id => {
-    const preset = PCFilters.PRESETS[id];
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'frame-choice filter-choice';
-    const thumb = makeThumbCanvas(420);
+    const thumb = document.createElement('canvas');
     button.appendChild(thumb);
     const label = document.createElement('div');
     label.className = 'choice-label';
-    label.textContent = preset.name;
+    label.textContent = PCFilters.PRESETS[id].name;
     button.appendChild(label);
     button.addEventListener('click', () => { selectedFilter = id; updateFilterSelectionUI(); });
     filterGrid.appendChild(button);
-    // 미리보기는 사진을 축소(칸 크기 정도)해서 필터 → 원본 해상도 처리는 확정 후 1번만
-    const small = chosenImages.map(img => PCFilters.filteredCopy(img, preset, 420));
-    composeInto(thumb, {
-      ...baseOptions(selectedBg), photos: small,
-      verse: assets.verses[selectedVerse], lang: selectedLang, dateStyle: dateStyleFor(id)
-    });
   });
+  drawFilterThumbs();
   updateFilterSelectionUI();
+}
+
+function drawFilterThumbs() {
+  const img = chosenImages && chosenImages[0];
+  if (!img) return;
+  PCFilters.ORDER.forEach((id, i) => {
+    const target = filterGrid.children[i] && filterGrid.children[i].querySelector('canvas');
+    if (!target) return;
+    const c = PCFilters.filteredCopy(img, currentPreset(id), 480);
+    target.width = c.width; target.height = c.height;
+    target.getContext('2d').drawImage(c, 0, 0);
+  });
+}
+
+let strengthTimer = null;
+function setStrength(pct) {
+  filterStrength = Math.max(0, Math.min(150, pct)) / 100;
+  strengthRange.value = String(Math.round(filterStrength * 100));
+  strengthValue.textContent = `${Math.round(filterStrength * 100)}%`;
 }
 
 function updateFilterSelectionUI() {
   [...filterGrid.children].forEach((el, i) => el.classList.toggle('selected', PCFilters.ORDER[i] === selectedFilter));
   noFilterBtn.classList.toggle('selected', selectedFilter === NO_FILTER);
+  strengthRange.disabled = selectedFilter === NO_FILTER;
+  strengthRow.classList.toggle('disabled', selectedFilter === NO_FILTER);
   toSaveBtn.disabled = selectedFilter === null;
 }
 
@@ -496,7 +520,7 @@ async function composeResult() {
   if (selectedShotIndexes.length !== PICK_COUNT || selectedBg === null || selectedVerse === null
     || selectedLang === null || selectedFilter === null) return;
   await getBgImage(selectedBg);
-  const preset = selectedFilter === NO_FILTER ? null : PCFilters.PRESETS[selectedFilter];
+  const preset = currentPreset(selectedFilter);
   const photos = chosenImages.map(img => PCFilters.filteredCopy(img, preset)); // 원본 해상도로 1회만
   PCFrame.compose(resultCanvas.getContext('2d'), {
     ...baseOptions(selectedBg), photos,
@@ -576,6 +600,7 @@ async function startOver() {
   selectedVerse = null;
   selectedLang = null;
   selectedFilter = null;
+  setStrength(100);
   photoNo = null;
   chosenImages = null;
   finalBlob = null;
@@ -632,6 +657,11 @@ toFilterBtn.addEventListener('click', () => {
 });
 
 noFilterBtn.addEventListener('click', () => { selectedFilter = NO_FILTER; updateFilterSelectionUI(); });
+strengthRange.addEventListener('input', () => {
+  setStrength(Number(strengthRange.value));
+  clearTimeout(strengthTimer);
+  strengthTimer = setTimeout(drawFilterThumbs, 60);   // 끄는 동안 미리보기 따라 바뀜
+});
 backToLangBtn.addEventListener('click', () => showScreen('lang'));
 toSaveBtn.addEventListener('click', async () => {
   if (selectedFilter === null) return;

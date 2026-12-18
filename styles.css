@@ -427,6 +427,23 @@ h1 { margin: 4px 0 7px; font-size: clamp(31px, 5vw, 54px); line-height: 1.05; le
   align-content: start;
 }
 .filter-choice { aspect-ratio: auto; background: #fff; }
+.filter-choice canvas { aspect-ratio: 3 / 4; object-fit: cover; }
+.strength-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(760px, 100%);
+  margin: 22px auto 0;
+  padding: 16px 22px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 7px 24px rgba(0,0,0,.06);
+}
+.strength-row label { font-weight: 800; font-size: 18px; white-space: nowrap; }
+.strength-row .strength-end { color: #888; font-size: 14px; white-space: nowrap; }
+.strength-row input[type=range] { flex: 1; height: 44px; accent-color: #111; min-width: 120px; }
+.strength-row output { width: 58px; text-align: right; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+.strength-row.disabled { opacity: .4; }
 .link-button {
   align-self: flex-end;
   flex: 0 0 auto;
