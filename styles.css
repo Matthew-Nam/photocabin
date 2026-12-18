@@ -347,6 +347,18 @@ h1 { margin: 4px 0 7px; font-size: clamp(31px, 5vw, 54px); line-height: 1.05; le
 }
 .download-button { width: 100%; min-height: 64px; font-size: 18px; }
 .text-button { min-height: 45px; background: transparent; color: #666; }
+.print-status {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.45;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,.06);
+}
+.print-status.warn { background: #fff4e5; color: #8a4b00; }
 
 /* v6: 배경 → 말씀 → 한/영 */
 .bg-grid {

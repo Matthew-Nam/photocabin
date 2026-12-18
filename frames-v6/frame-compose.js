@@ -319,7 +319,7 @@
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
     line(info.exposure, B.x + B.padX, midY - 6, I.line1Size, 600, I.strong);
-    line(info.date, B.x + B.padX, midY + I.line2Size + 4, I.line2Size, 400, I.weak);
+    // 날짜·시간 줄은 찍은 시각이라 사진마다 다름 → drawBarDate 에서 나중에 얹음
     ctx.font = `600 ${I.line1Size}px "PC-Sans", sans-serif`;
     const w1 = ctx.measureText(info.model || '').width;
     ctx.font = `400 ${I.line2Size}px "PC-Sans", sans-serif`;
@@ -329,6 +329,27 @@
     ctx.fillRect(textX - I.dividerGap, midY - I.dividerH / 2, 1.5, I.dividerH);
     line(info.model, textX, midY - 6, I.line1Size, 600, I.strong);
     line(info.lens, textX, midY + I.line2Size + 4, I.line2Size, 400, I.weak);
+    ctx.restore();
+  }
+
+  // 찍은 시각 → "Dec 27, 2026 at 6:52:09 PM" (기기 언어와 상관없이 같은 모양)
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function formatShotTime(d) {
+    const p2 = n => String(n).padStart(2, '0');
+    const h = d.getHours(), h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} at ${h12}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${h < 12 ? 'AM' : 'PM'}`;
+  }
+
+  function drawBarDate(ctx, L, o, theme) {
+    const B = L.bars[theme], I = L.barInfo, info = (o.event && o.event.filmInfo) || {};
+    const t = o.shotTime ? new Date(o.shotTime) : null;
+    const text = t && !isNaN(t) ? formatShotTime(t) : (info.date || '');
+    ctx.save();
+    ctx.font = `400 ${I.line2Size}px "PC-Sans", sans-serif`;
+    ctx.fillStyle = I.weak;
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.fillText(text, B.x + B.padX, B.y + B.h / 2 + I.line2Size + 4);
     ctx.restore();
   }
 
@@ -425,6 +446,7 @@
     });
     const dateStyle = theme === 'polaroid' ? 'digital' : o.dateStyle;   // 폴라로이드 판은 항상 디지털
     if (dateStyle) drawDate(ctx, L, o.event, dateStyle, rects[L.date.slot]);
+    drawBarDate(ctx, L, o, theme);
     const qr = drawQR(ctx, L, o, theme);
     let info = {};
     if (o.verse) {
@@ -444,7 +466,8 @@
   /**
    * o: { layout, bgInfo(backgrounds.json 항목), frameImage(프레임 이미지, 있으면 고정 부분 대신 사용),
    *      background(손그림 원본 배경, 프레임 이미지 만들 때만), photos(필터 적용된 4장), verse, lang, accent,
-   *      event(event.json), dateStyle('digital'|'script'|null), staticOnly(프레임 이미지 생성용) }
+   *      event(event.json), dateStyle('digital'|'script'|null), shotTime(찍은 시각 ms, 필름 정보 띠에 표시),
+   *      staticOnly(프레임 이미지 생성용) }
    */
   function compose(ctx, o) {
     const L = o.layout;

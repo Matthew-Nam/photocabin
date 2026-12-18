@@ -42,6 +42,7 @@ const backToLangBtn = document.getElementById('backToLangBtn');
 const toSaveBtn = document.getElementById('toSaveBtn');
 
 const resultCanvas = document.getElementById('resultCanvas');
+const printStatus = document.getElementById('printStatus');
 const downloadBtn = document.getElementById('downloadBtn');
 const restartBtn = document.getElementById('restartBtn');
 
@@ -49,7 +50,14 @@ const TOTAL_SHOTS = 8;
 const PICK_COUNT = 4;
 const COUNTDOWN_SECONDS = 5;
 
-// 새 프레임 자산 (배경 8종, 말씀, 레이아웃, 글꼴). 앱 시작 때 미리 불러 둔다.
+// 갤럭시탭 APK 안에서 실행 중이면 네이티브 브리지가 있다 (자동 저장·자동 인쇄). 웹판에서는 null.
+const NATIVE = typeof window.PhotoCabinNative !== 'undefined' ? window.PhotoCabinNative : null;
+
+function nativeJSON(fn, ...args) {
+  try { return JSON.parse(NATIVE[fn](...args) || '{}'); } catch (_) { return {}; }
+}
+
+// 새 프레임 자산 (배경, 말씀, 레이아웃, 글꼴). 앱 시작 때 미리 불러 둔다.
 const ASSET_BASE = 'frames-v6/';
 const LANG_LABEL = { ko: '한글', en: 'English' };
 const NO_FILTER = 'none';            // '보정 없음' 선택값
@@ -66,6 +74,7 @@ let selectedBg = null;
 let selectedVerse = null;
 let selectedLang = null;
 let selectedFilter = null;    // 'clear' | 'warm' | 'soft' | 'polaroid' | 'none'
+let shotTime = null;          // 마지막 사진을 찍은 시각 → 필름 정보 띠에 표시
 let photoNo = null;           // 이번 손님의 사진 번호 (보정 단계에 들어갈 때 1회 발급)
 let chosenImages = null;      // 고른 사진 4장의 Image (배경 단계에 들어갈 때 한 번만 디코드)
 
@@ -187,6 +196,7 @@ async function captureOne() {
   try {
     await runCountdown();
     shots.push(capturePortrait34());
+    shotTime = Date.now();
     fireFlash();
     updateCaptureUI();
 
@@ -292,9 +302,22 @@ const assetsReady = (async () => {
   } catch (_) {
     // 글꼴을 못 읽어도 기본 글꼴로 계속 동작
   }
+  event.albumUrlDefault = event.albumUrl || '';
   assets = { layout, verses: verseData.verses, backgrounds, event };
+  applyNativeConfig();
   return assets;
 })();
+
+// 관리자 화면에서 바꾼 앨범 링크 등을 반영 (앱으로 돌아올 때 네이티브가 다시 부름)
+function applyNativeConfig() {
+  if (!NATIVE || !assets) return;
+  const cfg = nativeJSON('getConfig');
+  if (typeof cfg.albumUrl === 'string' && cfg.albumUrl.trim()) assets.event.albumUrl = cfg.albumUrl.trim();
+  else if (cfg.albumUrl === '') assets.event.albumUrl = assets.event.albumUrlDefault || '';
+}
+window.__applyNativeConfig = applyNativeConfig;
+// 관리자 화면의 "사진 번호 초기화"
+window.__resetPhotoNo = () => { try { localStorage.removeItem(PHOTO_NO_KEY); } catch (_) { /* 무시 */ } };
 
 // 프레임 이미지(frames/*.jpg): 바탕·사진 테두리·제목·필름 정보 띠·말씀 패널이 그려진 고정 부분
 async function getBgImage(index) {
@@ -309,7 +332,7 @@ function baseOptions(bgIndex) {
   return {
     layout: assets.layout, photos: chosenImages, frameImage: bgImages[bgIndex],
     accent: b.accent, theme: b.theme, bgInfo: b, event: assets.event, photoNo,
-    dateStyle: dateStyleFor(null, bgIndex)
+    dateStyle: dateStyleFor(null, bgIndex), shotTime
   };
 }
 
@@ -501,9 +524,53 @@ function downloadResult() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+// ---------------- 앱(APK): 완성 화면에서 자동 저장·자동 인쇄 ----------------
+let statusTimer = null;
+let returnTimer = null;
+
+function clearSaveTimers() {
+  clearInterval(statusTimer); statusTimer = null;
+  clearTimeout(returnTimer); returnTimer = null;
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+}
+
+function showPrintStatus(text, warn) {
+  printStatus.hidden = false;
+  printStatus.textContent = text;
+  printStatus.classList.toggle('warn', !!warn);
+}
+
+async function submitToNative() {
+  downloadBtn.hidden = true;
+  showPrintStatus('사진을 저장하고 있어요…');
+  const res = nativeJSON('submitResult', await blobToBase64(finalBlob), resultFileName());
+  if (res.printing) showPrintStatus('인쇄를 시작했어요. 약 1분 뒤 프린터에서 사진을 받아 가세요.');
+  else if (res.saved) showPrintStatus('사진을 저장했어요.');
+  else showPrintStatus(res.message || '저장하지 못했어요. 직원에게 알려 주세요.', true);
+  // 프린터 상태를 짧게 보여 주고, 일정 시간 뒤 다음 손님을 위해 처음 화면으로
+  statusTimer = setInterval(() => {
+    const st = nativeJSON('getStatus');
+    if (st.problem) showPrintStatus(`${st.message || '프린터 확인이 필요해요'} — 직원에게 알려 주세요.`, true);
+  }, 2000);
+  const sec = Number(nativeJSON('getConfig').autoReturnSec) || 40;
+  returnTimer = setTimeout(() => { if (screens.save.classList.contains('active')) startOver(); }, sec * 1000);
+}
+
 async function startOver() {
+  clearSaveTimers();
+  printStatus.hidden = true;
+  downloadBtn.hidden = !!NATIVE;
   stopCamera();
   shots = [];
+  shotTime = null;
   selectedShotIndexes = [];
   selectedBg = null;
   selectedVerse = null;
@@ -572,6 +639,7 @@ toSaveBtn.addEventListener('click', async () => {
   try {
     await composeResult();
     showScreen('save');
+    if (NATIVE) await submitToNative();
   } catch (error) {
     alert(error.message || '결과 이미지를 만들지 못했습니다.');
   } finally {
@@ -582,11 +650,16 @@ toSaveBtn.addEventListener('click', async () => {
 downloadBtn.addEventListener('click', downloadResult);
 restartBtn.addEventListener('click', startOver);
 
-if ('serviceWorker' in navigator) {
+// 앱(APK)에서는 파일이 앱 안에 들어 있으므로 서비스워커를 쓰지 않는다
+if (!NATIVE && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
 
+if (NATIVE) {
+  downloadBtn.hidden = true;
+  document.querySelector('#saveScreen .page-header p').textContent = '사진이 저장되고 자동으로 인쇄됩니다.';
+}
 updateCaptureUI();
 showScreen('capture');
