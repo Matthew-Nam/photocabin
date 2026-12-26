@@ -81,9 +81,11 @@ let selectedFilter = null;    // 'clear' | 'warm' | 'soft' | 'polaroid' | 'none'
 let shotTime = null;          // 마지막 사진을 찍은 시각 → 필름 정보 띠에 표시
 let photoNo = null;           // 이번 손님의 사진 번호 (보정 단계에 들어갈 때 1회 발급)
 let chosenImages = null;      // 고른 사진 4장의 Image (배경 단계에 들어갈 때 한 번만 디코드)
+let allImages = null;         // 찍은 8장 전부 (8컷 판용)
 
 let assets = null;            // { layout, verses, backgrounds, event }
 const bgImages = [];
+const bgOverlays = [];      // 8컷 판: 사진 칸이 뚫린 장식 그림 (사진 위에 얹음)
 const workCanvas = document.createElement('canvas'); // 썸네일 합성용 원본 크기 캔버스 1개를 재사용
 
 function showScreen(name) {
@@ -329,14 +331,23 @@ window.__resetPhotoNo = () => { try { localStorage.removeItem(PHOTO_NO_KEY); } c
 async function getBgImage(index) {
   const b = assets.backgrounds[index];
   if (!bgImages[index]) bgImages[index] = await loadImage(ASSET_BASE + b.frame);
+  if (b.overlay && !bgOverlays[index]) bgOverlays[index] = await loadImage(ASSET_BASE + b.overlay);
   return bgImages[index];
 }
 
 /** 원본 크기로 합성한 뒤 썸네일 캔버스에 축소해 그린다 (dataURL 을 만들지 않아 메모리를 아낌). */
+function isGrid(bgIndex) {
+  const b = bgIndex === null || bgIndex === undefined ? null : assets.backgrounds[bgIndex];
+  return !!b && b.theme === 'grid8';
+}
+
+/** 8컷 판은 찍은 8장 전부(찍은 순서), 나머지는 고른 4장 */
+function photosFor(bgIndex) { return isGrid(bgIndex) ? allImages : chosenImages; }
+
 function baseOptions(bgIndex) {
   const b = assets.backgrounds[bgIndex];
   return {
-    layout: assets.layout, photos: chosenImages, frameImage: bgImages[bgIndex],
+    layout: assets.layout, photos: photosFor(bgIndex), frameImage: bgImages[bgIndex], overlayImage: bgOverlays[bgIndex],
     accent: b.accent, theme: b.theme, bgInfo: b, event: assets.event, photoNo,
     dateStyle: dateStyleFor(null, bgIndex), shotTime
   };
@@ -519,11 +530,11 @@ function updateFilterSelectionUI() {
 // ---------------- STEP 6: 완성 ----------------
 
 async function composeResult() {
-  if (selectedShotIndexes.length !== PICK_COUNT || selectedBg === null || selectedVerse === null
-    || selectedLang === null || selectedFilter === null) return;
+  if (selectedShotIndexes.length !== PICK_COUNT || selectedBg === null || selectedFilter === null) return;
+  if (!isGrid(selectedBg) && (selectedVerse === null || selectedLang === null)) return;
   await getBgImage(selectedBg);
   const preset = currentPreset(selectedFilter);
-  const photos = chosenImages.map(img => PCFilters.filteredCopy(img, preset)); // 원본 해상도로 1회만
+  const photos = photosFor(selectedBg).map(img => PCFilters.filteredCopy(img, preset)); // 원본 해상도로 1회만
   PCFrame.compose(resultCanvas.getContext('2d'), {
     ...baseOptions(selectedBg), photos,
     verse: assets.verses[selectedVerse], lang: selectedLang, dateStyle: dateStyleFor(selectedFilter)
@@ -605,6 +616,7 @@ async function startOver() {
   setStrength(100);
   photoNo = null;
   chosenImages = null;
+  allImages = null;
   finalBlob = null;
   updateCaptureUI();
   showScreen('capture');
@@ -625,6 +637,7 @@ toFramesBtn.addEventListener('click', async () => {
   try {
     await assetsReady;
     chosenImages = await Promise.all(selectedShotIndexes.map(i => imageFromDataURL(shots[i])));
+    allImages = await Promise.all(shots.map(s => imageFromDataURL(s)));
     // 사진을 다시 고른 경우: 이전 배경/말씀/언어 선택은 유지하되 미리보기는 새 사진으로 다시 그림
     await renderBgChoices();
     showScreen('bg');
@@ -639,6 +652,12 @@ backToPhotosBtn.addEventListener('click', () => showScreen('select'));
 toVerseBtn.addEventListener('click', async () => {
   if (selectedBg === null) return;
   await getBgImage(selectedBg);
+  if (isGrid(selectedBg)) {   // 8컷 판에는 말씀이 없으므로 말씀·언어 단계를 건너뜀
+    issuePhotoNo();
+    renderFilterChoices();
+    showScreen('filter');
+    return;
+  }
   renderVerseChoices();
   showScreen('verse');
 });
@@ -664,7 +683,7 @@ strengthRange.addEventListener('input', () => {
   clearTimeout(strengthTimer);
   strengthTimer = setTimeout(drawFilterThumbs, 60);   // 끄는 동안 미리보기 따라 바뀜
 });
-backToLangBtn.addEventListener('click', () => showScreen('lang'));
+backToLangBtn.addEventListener('click', () => showScreen(isGrid(selectedBg) ? 'bg' : 'lang'));
 toSaveBtn.addEventListener('click', async () => {
   if (selectedFilter === null) return;
   toSaveBtn.disabled = true;

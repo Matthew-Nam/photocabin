@@ -66,11 +66,12 @@
     ctx.closePath();
   }
 
-  function drawCover(ctx, img, x, y, w, h) {
+  // focusY: 위아래가 잘릴 때 남길 위치 (0.5 = 가운데, 작을수록 위쪽을 남김 — 가로 칸에 세로 사진을 넣을 때 얼굴 보존)
+  function drawCover(ctx, img, x, y, w, h, focusY = 0.5) {
     const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
     const s = Math.max(w / iw, h / ih);
     const sw = w / s, sh = h / s;
-    ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
+    ctx.drawImage(img, (iw - sw) / 2, (ih - sh) * focusY, sw, sh, x, y, w, h);
   }
 
   /**
@@ -282,7 +283,8 @@
   // hand: 손그림 배경(흰 테두리 + 손그림 외곽선), polaroid: 흰 카드 안, film: 테두리 없는 사진
   function themeOf(o) { return (o.bgInfo && o.bgInfo.theme) || 'hand'; }
 
-  function photoRects(L, theme) {
+  function photoRects(L, theme, b) {
+    if (theme === 'grid8') return ((b && b.slots) || []).map(s => ({ x: s.x, y: s.y, w: s.w, h: s.h, r: (b && b.slotRadius) || 0 }));
     if (theme === 'polaroid') {
       const C = L.polaroid.card;
       return L.polaroid.slots.map(s => ({ x: s.x + C.side, y: s.y + C.top, w: s.w - C.side * 2, h: s.h - C.top - C.bottom, r: 0 }));
@@ -409,7 +411,7 @@
   function drawQR(ctx, L, o, theme) {
     const url = o.event && o.event.albumUrl ? String(o.event.albumUrl).trim() : '';
     if (!url || !global.PCQR) return null;
-    const Q = L.qr;
+    const Q = (o.bgInfo && o.bgInfo.qr) || L.qr;   // 판마다 QR 자리를 따로 줄 수 있음 (8칸 판: 하단)
     const cells = q => Math.floor(Q.qrSize / q.size);
     let qr = null;
     // 오류 정정 M 이 기본. 링크가 길어 칸이 4px 미만이 되면 L 로 바꿔 칸을 키운다 (인쇄물 판독성 우선).
@@ -436,6 +438,18 @@
   // ---------------- 바뀌는 부분 (사진·날짜·QR·말씀 글자) ----------------
   function drawDynamic(ctx, o) {
     const L = o.layout, theme = themeOf(o), b = o.bgInfo || {};
+    if (theme === 'grid8') {   // 8칸 판: 찍은 8장 + QR 만 (말씀·날짜·필름 띠 없음)
+      photoRects(L, theme, b).forEach((r, i) => {
+        ctx.save();
+        roundRectPath(ctx, r.x, r.y, r.w, r.h, r.r);
+        ctx.clip();
+        if (o.photos && o.photos[i]) drawCover(ctx, o.photos[i], r.x, r.y, r.w, r.h, b.focusY || 0.4);
+        ctx.restore();
+      });
+      // 테두리·스티커 장식이 사진 위로 오도록, 사진 칸만 뚫린 프레임 그림을 한 번 더 얹음
+      if (o.overlayImage) ctx.drawImage(o.overlayImage, 0, 0, L.canvas.width, L.canvas.height);
+      return { qr: drawQR(ctx, L, o, theme) };
+    }
     const rects = photoRects(L, theme);
     rects.forEach((r, i) => {
       ctx.save();
